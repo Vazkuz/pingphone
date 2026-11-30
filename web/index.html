@@ -614,7 +614,10 @@ let uPaso2 = 0;        // posición de la muñeca con el brazo a la izquierda (p
 let vPaso4 = 0;        // ídem con el brazo arriba (paso 4)
 
 function mostrarGuia(titulo, texto, pie, n = 0) {
-  $('guiaDibujo').innerHTML = n ? DIBUJO_PASO[n] + VISTA_PASO[n] : '';
+  // Para zurdos los dibujos van en espejo. Los de «a la izquierda» y «a la derecha» (pasos 2 y 3)
+  // además se intercambian, para que tras el espejo sigan señalando el lado correcto.
+  const dibujo = !n ? '' : (manoDerecha ? DIBUJO_PASO[n] : `<span style="display:inline-block;transform:scaleX(-1)">${DIBUJO_PASO[n === 2 || n === 3 ? 5 - n : n]}</span>`);
+  $('guiaDibujo').innerHTML = n ? dibujo + VISTA_PASO[n] : '';
   $('guiaTitulo').textContent = titulo;
   $('guiaTexto').textContent = texto;
   $('guiaPie').textContent = pie;
@@ -943,6 +946,14 @@ function alEvento(e) {
     else if (!enJuego) verPantalla('sala');
     // Al abrir la sala se enciende la cámara sola (el navegador pide el permiso si hace falta).
     if (salaAbierta && !$('camBoton').disabled && !video) activarCamara();
+    return;
+  }
+  if (p[0] === 'h') {
+    // El jugador 1 eligió en su celular con qué mano juega: la cámara sigue esa muñeca.
+    if (p[1] !== '1') return;
+    const derecha = p[2] !== 'izq';
+    if (derecha !== manoDerecha) { manoDerecha = derecha; filtroX.reiniciar(); filtroY.reiniciar(); }
+    $('camLado').textContent = `Mano: ${manoDerecha ? 'derecha' : 'izquierda'} (M)`;
     return;
   }
   if (p[0] === 'o') {
@@ -1655,6 +1666,7 @@ function alControl(j, texto) {
   if (texto === 'cal') { emitir(`k,${j.id}`); return; }
   if (texto === 'calx') { j.paso = 0; j.aviso = 0; emitir(`x,${j.id}`); return; }
   if (texto === 'cam' || texto === 'sala' || /^empezar,[0-3]$/.test(texto)) { emitir(`o,${j.id},${texto}`); return; }
+  if (texto === 'mano,izq' || texto === 'mano,der') { emitir(`h,${j.id},${texto.slice(5)}`); return; }
   if (texto.startsWith('nombre,')) {
     j.nombre = texto.slice(7).replace(/[,\n\r]/g, ' ').trim().slice(0, 12);
     emitir(`n,${j.id},${j.nombre}`);
