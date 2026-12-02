@@ -479,7 +479,7 @@ function crearRaqueta() {
 
 const raqueta = crearRaqueta();
 escena.add(raqueta);
-let escalaRaqueta = ESCALA_BASE;   // la fija el ajuste del panel; el hitbox crece con ella
+let escalaRaqueta = ESCALA_BASE;   // la fija el tamaño de paleta del nivel; el hitbox crece con ella
 
 function ajustar() {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -528,18 +528,131 @@ const OLVIDO_POS_REPOSO_S = 0.45;    // y la paleta vuelve a su plano en este ti
 const OLVIDO_SESGO_S = 0.5;
 const GESTO_MAX_S = 1.0;             // ningún golpe dura más: si pasa, lo medido era error del sensor
 const AVANCE_MAX = 2.5, RETROCESO_MAX = 0.8;   // límites, en unidades de juego
-let gananciaAvance = 1;              // ajuste del panel
-// Dificultad del entrenamiento. «vel» es el ritmo de la pelota: recorre las mismas trayectorias que en
-// Medio, pero más despacio o más deprisa (1,2 = 20 % más rápida). «aro» dice si se muestra el aro de
-// llegada y «espera» multiplica el tiempo que la pelota se ve quieta antes de salir.
-const NIVELES = [
-  { nombre: 'Fácil', vel: 0.8, aro: true, espera: 1 },
-  { nombre: 'Medio', vel: 1, aro: true, espera: 1 },
-  { nombre: 'Difícil', vel: 1.2, aro: false, espera: 1 },
-  { nombre: 'Muy difícil', vel: 1.5, aro: false, espera: 0.5 },
-];
+let gananciaAvance = 1;              // la fija el nivel (parámetro «avance»)
+// ---------- Dificultad ----------
+// Todo lo que hace el juego más fácil o más difícil sale del archivo «dificultad.csv» (misma carpeta):
+// una fila por parámetro y una columna por nivel. Para cambiar la dificultad se edita ese archivo, no este.
+// Los valores de aquí son solo el respaldo por si el archivo no carga o trae un valor que no vale.
+// Cada parámetro: [mínimo, máximo, Fácil, Medio, Difícil, Muy difícil]; los de Sí / No: [Fácil, Medio, Difícil, Muy difícil].
+const NOMBRES_NIVEL = ['Fácil', 'Medio', 'Difícil', 'Muy difícil'];
+const COLUMNAS_NIVEL = ['facil', 'medio', 'dificil', 'muy_dificil'];
+const PARAMETROS = {
+  ritmo: [0.3, 3, 0.8, 1, 1.2, 1.5],                 // veces: la pelota recorre lo mismo, más lento o más rápido
+  espera: [0, 3, 0.45, 0.45, 0.45, 0.225],           // s que se ve quieta antes de salir
+  saque_vel_min: [4, 30, 10.5, 10.5, 10.5, 10.5],    // u/s, velocidad horizontal del saque
+  saque_vel_max: [4, 30, 16, 16, 16, 16],
+  llegada_ancho: [0.5, 4, 2.8, 2.8, 2.8, 2.8],       // u, distancia máxima al centro al cruzar frente al jugador
+  llegada_alto_min: [-0.7, 3, 0, 0, 0, 0],           // u (la mesa está en -0,8)
+  llegada_alto_max: [-0.5, 4, 1.5, 1.5, 1.5, 1.5],
+  llegada_caida_max: [0, 30, 2.5, 2.5, 2.5, 2.5],    // u/s, no llega cayendo más rápido que esto
+  bote_ancho: [0, 3, 2.4, 2.4, 2.4, 2.4],            // u a cada lado del centro
+  bote_tras_red: [0.3, 5, 2.6, 2.6, 2.6, 2.6],       // u, distancia mínima del bote a la red
+  bote_antes_borde: [0.1, 5, 1.1, 0.9, 0.8, 0.7],    // u, distancia mínima del bote al borde del jugador
+  pausa: [0.1, 5, 1, 0.9, 0.85, 0.8],                // s que tarda en desvanecerse una pelota ya decidida
+  paleta_tam: [50, 400, 150, 150, 150, 150],         // %
+  hitbox: [0.5, 3, 1.45, 1.38, 1.3, 1.2],            // veces el tamaño de la pala que se ve
+  gesto: [true, true, true, false],                  // golpe por gesto
+  gesto_vel: [0.1, 5, 0.6, 0.6, 0.6, 0.6],           // m/s hacia la mesa para que el movimiento cuente como golpe
+  gesto_holgura: [0, 3, 0.45, 0.35, 0.35, 0.35],     // u de margen de puntería, solo en el golpe por gesto
+  zona_frente: [0, 20, 3, 2.5, 1.5, 1],              // u: la zona de golpe empieza a esta distancia delante de la paleta
+  zona_fondo: [-3, 3, 0.6, 0.6, 0.4, 0.2],           // u: y termina a esta distancia detrás
+  gesto_dirigido: [true, true, true, false],         // el golpe por gesto siempre sale hacia la mesa
+  ayuda: [0, 100, 85, 75, 60, 40],                   // %: 0 = física pura, 100 = la devolución siempre cae en la mesa contraria
+  avance: [0, 300, 100, 100, 100, 100],              // %: cuánto avanza la paleta con el gesto
+  aro: [true, true, false, false],                   // aro de llegada
+  senal_ahora: [true, true, true, false],            // la pelota se pone verde y suena al entrar en la zona de golpe
+  brillo: [true, true, true, true],                  // halo de la pelota
+  sombra: [true, true, true, true],                  // sombra grande y oscura (en «No» queda una tenue)
+  sonidos: [true, true, true, true],                 // sonido de bote y de golpe
+  gravedad: [1, 30, 9.81, 9.81, 9.81, 9.81],         // m/s²
+  rebote_mesa: [0.1, 1, 0.88, 0.88, 0.88, 0.88],     // parte de la velocidad vertical que conserva al botar
+  roce_mesa: [0.1, 1, 0.94, 0.94, 0.94, 0.94],       // parte de la horizontal
+  rebote_pala: [0, 1.5, 0.7, 0.7, 0.7, 0.7],         // elasticidad del golpe con la pala
+  roce_aire: [0, 5, 1, 1, 1, 1],                     // veces el frenado de una pelota real
+  golpe_vel_min: [0, 30, 5, 5, 5, 5],                // u/s, límites de la velocidad con que sale de la pala
+  golpe_vel_max: [5, 60, 30, 30, 30, 30],
+};
+const NIVELES = NOMBRES_NIVEL.map((nombre, i) => {
+  const nivel = { nombre };
+  for (const [codigo, v] of Object.entries(PARAMETROS)) nivel[codigo] = v[v.length - 4 + i];
+  return nivel;
+});
 let dificultad = 1;
-let ayudaGolpe = 0.8;                // ajuste del panel: 0 = física pura, 1 = la devolución siempre cae en la mesa contraria
+let reglas = NIVELES[dificultad];    // los parámetros del nivel que se está jugando
+
+// Lee un CSV: acepta coma, punto y coma o tabulador como separador, y comillas en los textos.
+function leerCsv(texto) {
+  texto = texto.replace(/^﻿/, '');
+  const cabecera = texto.split(/\r?\n/, 1)[0];
+  const cuenta = (c) => cabecera.split(c).length;
+  const sep = cuenta(';') > cuenta(',') ? ';' : cuenta('\t') > cuenta(',') ? '\t' : ',';
+  const filas = [];
+  let fila = [], celda = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { celda += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else celda += c;
+    } else if (c === '"') comillas = true;
+    else if (c === sep) { fila.push(celda); celda = ''; }
+    else if (c === '\n') { fila.push(celda); filas.push(fila); fila = []; celda = ''; }
+    else if (c !== '\r') celda += c;
+  }
+  if (celda !== '' || fila.length) { fila.push(celda); filas.push(fila); }
+  return filas;
+}
+
+// Pasa las filas de dificultad.csv a NIVELES. Devuelve los avisos (valores que no se pudieron usar).
+function cargarDificultad(texto) {
+  const avisos = [];
+  const filas = leerCsv(texto);
+  const limpio = (t) => t.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const cabecera = (filas[0] || []).map(limpio);
+  const colCodigo = cabecera.indexOf('codigo');
+  const cols = COLUMNAS_NIVEL.map((c) => cabecera.indexOf(c));
+  if (colCodigo < 0 || cols.includes(-1)) return ['faltan columnas: se necesitan codigo, ' + COLUMNAS_NIVEL.join(', ')];
+  const vistos = new Set();
+  for (const fila of filas.slice(1)) {
+    const codigo = (fila[colCodigo] || '').trim();
+    if (!codigo) continue;
+    const def = PARAMETROS[codigo];
+    if (!def) { avisos.push(`«${codigo}» no es un parámetro del juego`); continue; }
+    vistos.add(codigo);
+    cols.forEach((col, i) => {
+      const crudo = (fila[col] || '').trim();
+      let valor;
+      if (def.length === 4) {
+        // Sí / No: basta la primera letra (así no importa cómo se guardó la tilde).
+        valor = /^s/i.test(crudo) ? true : /^n/i.test(crudo) ? false : undefined;
+      } else {
+        valor = crudo === '' ? NaN : Number(crudo.replace(',', '.'));
+        if (!(valor >= def[0] && valor <= def[1])) valor = undefined;
+      }
+      const actual = NIVELES[i][codigo];
+      if (valor === undefined) avisos.push(`${codigo} en ${NOMBRES_NIVEL[i]}: «${crudo}» no vale; se usa ${actual === true ? 'Sí' : actual === false ? 'No' : actual}`);
+      else NIVELES[i][codigo] = valor;
+    });
+  }
+  for (const codigo of Object.keys(PARAMETROS)) if (!vistos.has(codigo)) avisos.push(`falta la fila «${codigo}»; se usan los valores de respaldo`);
+  NIVELES.forEach((n, i) => {
+    for (const [a, b] of [['saque_vel_min', 'saque_vel_max'], ['llegada_alto_min', 'llegada_alto_max'], ['golpe_vel_min', 'golpe_vel_max']]) {
+      if (n[a] > n[b]) { avisos.push(`${a} es mayor que ${b} en ${NOMBRES_NIVEL[i]}; se igualan`); n[a] = n[b]; }
+    }
+  });
+  return avisos;
+}
+let avisosDificultad = null;         // null = aún no se leyó dificultad.csv
+fetch('dificultad.csv', { cache: 'no-store' })
+  .then((r) => { if (!r.ok) throw new Error('respuesta ' + r.status); return r.text(); })
+  .then((texto) => { avisosDificultad = cargarDificultad(texto); })
+  .catch((e) => { avisosDificultad = ['no se pudo leer dificultad.csv (' + e.message + '); se usan los valores de respaldo']; })
+  .finally(() => {
+    for (const a of avisosDificultad) console.warn('dificultad.csv: ' + a);
+    aplicarReglas();
+    mostrarEstadoDificultad();
+  });
+
 let sesgoZ = 0, velZ = 0, posZ = 0;  // en metros; Z negativo = hacia la mesa
 let tAcel = 0, enReposo = 0, enGesto = 0;
 const acelJuego = new THREE.Vector3();
@@ -791,11 +904,6 @@ function crearAjuste({ titulo, clave, inicial, min, max, salto, alCambiar }) {
   poner(guardado);
 }
 
-// Tamaño de la paleta: cambia el dibujo y la zona de golpe.
-crearAjuste({
-  titulo: 'Tamaño de la paleta', clave: 'tamPaleta', inicial: 150, min: 50, max: 400, salto: 10,
-  alCambiar: (f) => { escalaRaqueta = ESCALA_BASE * f; raqueta.scale.setScalar(escalaRaqueta); },
-});
 // Cuánto se desplaza la paleta por cada movimiento de la mano, por eje.
 crearAjuste({
   titulo: 'Recorrido horizontal', clave: 'sensH', inicial: 100, min: 30, max: 300, salto: 10,
@@ -805,17 +913,26 @@ crearAjuste({
   titulo: 'Recorrido vertical', clave: 'sensV', inicial: 100, min: 30, max: 300, salto: 10,
   alCambiar: (f) => { sensV = f; },
 });
-// Cuánto avanza la paleta hacia la pelota con el gesto de golpear (0 % = no avanza).
-crearAjuste({
-  titulo: 'Avance al golpear', clave: 'avance', inicial: 100, min: 0, max: 300, salto: 10,
-  alCambiar: (f) => { gananciaAvance = f; },
-});
-
-// Cuánto se corrige la devolución para que caiga en la mitad contraria (0 % = física pura).
-crearAjuste({
-  titulo: 'Ayuda al devolver', clave: 'ayuda', inicial: 80, min: 0, max: 100, salto: 10,
-  alCambiar: (f) => { ayudaGolpe = f; },
-});
+// El tamaño de la paleta, su avance y la ayuda al devolver ya no son ajustes del panel: salen de dificultad.csv.
+function aplicarReglas() {
+  reglas = NIVELES[dificultad];
+  escalaRaqueta = ESCALA_BASE * reglas.paleta_tam / 100;
+  raqueta.scale.setScalar(escalaRaqueta);
+  gananciaAvance = reglas.avance / 100;
+}
+aplicarReglas();
+// En desarrollo, el panel dice si dificultad.csv se leyó bien.
+function mostrarEstadoDificultad() {
+  if (!MODO_DEV) return;
+  let linea = $('estadoDificultad');
+  if (!linea) {
+    linea = document.createElement('div');
+    linea.id = 'estadoDificultad';
+    linea.style.cssText = 'margin-top:14px;white-space:pre-wrap';
+    $('ajustes').appendChild(linea);
+  }
+  linea.textContent = 'dificultad.csv: ' + (avisosDificultad.length ? avisosDificultad.length + ' aviso(s)\n· ' + avisosDificultad.join('\n· ') : 'leído sin avisos');
+}
 
 // ---------- Pantallas de sala ----------
 let enJuego = false;                 // false mientras se ve «Crear sala» o «Dentro de la sala»
@@ -885,6 +1002,7 @@ function verNiveles(ver) {
 }
 function empezarEntrenamiento(nivel) {
   dificultad = NIVELES[nivel] ? nivel : 1;
+  aplicarReglas();
   verNiveles(false);
   $('rotuloJuego').textContent = 'Sala ' + $('salaNombre').textContent + ' · ' + NIVELES[dificultad].nombre;
   verPantalla('juego');
@@ -1291,24 +1409,33 @@ window.addEventListener('error', (e) => { $('camEstado').textContent = 'error de
 // Una sola pelota a la vez. Sale del otro lado, bota en la mitad del jugador y hay que
 // devolverla: vale si su primer bote tras el golpe es en la mitad contraria.
 const PELOTA_RADIO = 0.02 * M;         // 2 cm
-const HITBOX = 1.4;                    // la zona de golpe es 40 % más grande que la pala que se ve
-const GRAVEDAD = 9.81 * M;             // unidades por segundo²
-const REBOTE_MESA = 0.88;              // parte de la velocidad vertical que conserva al botar (de 30 cm sube a 23)
-const ROCE_MESA = 0.94;                // parte de la velocidad horizontal que conserva al botar
-const REBOTE_PALA = 0.7;               // elasticidad del golpe con la pala
-const ROCE_AIRE = 0.131 / M;           // frenado del aire: aceleración = -ROCE_AIRE · velocidad² (pelota de 40 mm y 2,7 g)
+const ROCE_AIRE = 0.131 / M;           // frenado del aire real: aceleración = -ROCE_AIRE · velocidad² (pelota de 40 mm y 2,7 g)
 const REBOTE_SUELO = 0.6;
-const SAQUE_VEL = [10.5, 16];            // velocidad horizontal con la que llega, mínima y máxima (cada pelota, al azar)
-const SAQUE_BOTE_X = [-2.4, 2.4];      // zona de la mitad del jugador donde bota
-const SAQUE_BOTE_Z = [RED_Z + 2.6, MESA_Z_CERCA - 0.9];
-const SAQUE_CRUCE_X = 2.8;              // la pelota llega al jugador a no más de esta distancia del centro
-const SAQUE_CRUCE_Y = [0.0, 1.5];      // entre estas alturas (la mesa está en -0,8)
-const SAQUE_CAIDA_MAX = 2.5;           // y sin venir cayendo más rápido que esto: llega cerca de lo más alto del bote
 const FUERA_Z = 3.0;                   // pasada esta distancia tras el jugador, la pelota se da por perdida
-const ESPERA_SAQUE = 0.45;              // segundos que la pelota se ve quieta, brillando, antes de salir
-const VIDA_FINAL = 0.9;                // segundos que sigue visible una pelota ya decidida
 const ARO_INICIAL = 0.45;              // radio extra del aro de llegada cuando la pelota sale
-const VEL_GOLPE = [5, 30];             // límites de la velocidad con que sale de la pala
+
+// Golpe por gesto: como en el ping pong de verdad, se va a buscar la pelota en vez de esperarla.
+// Tras su bote en la mitad del jugador, cuando la pelota está dentro de la «zona de golpe» (desde
+// «zona_frente» delante de la paleta hasta «zona_fondo» detrás), si el jugador hace el gesto de golpear
+// con la paleta bien apuntada, el golpe cuenta ahí mismo. Todos esos números salen de dificultad.csv.
+const COLOR_PELOTA = 0xffc04d, COLOR_EN_ZONA = 0x8dff7a, COLOR_GOLPEADA = 0xffffff;
+
+// Sonidos cortos hechos al vuelo (no hay archivos). El navegador solo deja sonar tras un clic en la página.
+let audio = null;
+window.addEventListener('pointerdown', () => {
+  try { if (!audio) audio = new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch (e) { /* sin sonido */ }
+});
+function sonar(frecuencia, duracion, volumen = 0.2, forma = 'sine') {
+  if (!audio || audio.state !== 'running') return;
+  const tono = audio.createOscillator(), nivel = audio.createGain();
+  tono.type = forma;
+  tono.frequency.value = frecuencia;
+  nivel.gain.setValueAtTime(volumen, audio.currentTime);
+  nivel.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duracion);
+  tono.connect(nivel).connect(audio.destination);
+  tono.start();
+  tono.stop(audio.currentTime + duracion);
+}
 
 const geoPelota = new THREE.SphereGeometry(PELOTA_RADIO, 14, 10);
 const geoAro = new THREE.RingGeometry(0.93, 1, 32);
@@ -1337,8 +1464,8 @@ const texturaBrillo = (() => {
 // Devuelve qué tocó: 'mesa', 'red', 'suelo' o ''.
 function avanzar(pos, vel, dt) {
   const antesY = pos.y, antesZ = pos.z;
-  vel.y -= GRAVEDAD * dt;
-  vel.multiplyScalar(1 - ROCE_AIRE * vel.length() * dt);
+  vel.y -= reglas.gravedad * M * dt;
+  vel.multiplyScalar(1 - ROCE_AIRE * reglas.roce_aire * vel.length() * dt);
   pos.addScaledVector(vel, dt);
 
   // Red: un plano vertical en mitad de la mesa.
@@ -1352,8 +1479,8 @@ function avanzar(pos, vel, dt) {
   const tope = MESA_Y + PELOTA_RADIO;
   if (vel.y < 0 && antesY >= tope && pos.y < tope
       && Math.abs(pos.x) <= MESA_MEDIO_ANCHO + PELOTA_RADIO && pos.z <= MESA_Z_CERCA + PELOTA_RADIO && pos.z >= MESA_Z_LEJOS - PELOTA_RADIO) {
-    pos.y = tope + (tope - pos.y) * REBOTE_MESA;
-    vel.y *= -REBOTE_MESA; vel.x *= ROCE_MESA; vel.z *= ROCE_MESA;
+    pos.y = tope + (tope - pos.y) * reglas.rebote_mesa;
+    vel.y *= -reglas.rebote_mesa; vel.x *= reglas.roce_mesa; vel.z *= reglas.roce_mesa;
     return 'mesa';
   }
   const piso = SUELO_Y + PELOTA_RADIO;
@@ -1365,17 +1492,19 @@ function avanzar(pos, vel, dt) {
   return '';
 }
 
-function lanzarPelota() {
-  // Se prueban saques al azar hasta dar con uno que bote una vez en la mitad del jugador
-  // y cruce su plano por una zona a la que la paleta llega.
-  let salida, vel, cruce;
-  for (let prueba = 0; prueba < 300; prueba++) {
+// Elige un saque: se prueban al azar hasta dar con uno que bote una vez en la mitad del jugador
+// y cruce su plano por una zona a la que la paleta llega. «valido» dice si se encontró.
+function elegirSaque() {
+  const r = reglas, g = r.gravedad * M;
+  let salida, vel, cruce, valido = false;
+  for (let prueba = 0; prueba < 300 && !valido; prueba++) {
     salida = new THREE.Vector3(entre([-2, 2]), MESA_Y + entre([1.0, 1.8]), MESA_Z_LEJOS - 0.4);
-    const bote = new THREE.Vector3(entre(SAQUE_BOTE_X), MESA_Y + PELOTA_RADIO, entre(SAQUE_BOTE_Z));
+    const zLejos = RED_Z + r.bote_tras_red, zCerca = Math.max(MESA_Z_CERCA - r.bote_antes_borde, zLejos);
+    const bote = new THREE.Vector3(entre([-r.bote_ancho, r.bote_ancho]), MESA_Y + PELOTA_RADIO, entre([zLejos, zCerca]));
     const horizontal = Math.hypot(bote.x - salida.x, bote.z - salida.z);
     // Con la velocidad horizontal elegida, la vertical inicial sale de exigir que caiga en el punto de bote.
-    const t = horizontal / entre(SAQUE_VEL);
-    vel = new THREE.Vector3((bote.x - salida.x) / t, (bote.y - salida.y + 0.5 * GRAVEDAD * t * t) / t, (bote.z - salida.z) / t);
+    const t = horizontal / entre([r.saque_vel_min, r.saque_vel_max]);
+    vel = new THREE.Vector3((bote.x - salida.x) / t, (bote.y - salida.y + 0.5 * g * t * t) / t, (bote.z - salida.z) / t);
     // Se adelanta el mismo movimiento que hará la pelota (con el frenado del aire, que la fórmula no cuenta).
     const p = salida.clone(), v = vel.clone();
     let botes = 0, mal = false;
@@ -1385,30 +1514,37 @@ function lanzarPelota() {
       if (toco === 'red' || toco === 'suelo') mal = true;
     }
     cruce = p;
-    if (!mal && botes === 1 && Math.abs(p.x) <= SAQUE_CRUCE_X && p.y >= SAQUE_CRUCE_Y[0] && p.y <= SAQUE_CRUCE_Y[1] && v.y >= -SAQUE_CAIDA_MAX) break;
+    valido = !mal && botes === 1 && p.z >= 0 && Math.abs(p.x) <= r.llegada_ancho && p.y >= r.llegada_alto_min && p.y <= r.llegada_alto_max && v.y >= -r.llegada_caida_max;
   }
+  return { salida, vel, cruce, valido };
+}
+
+function lanzarPelota() {
+  const { salida, vel, cruce } = elegirSaque();
 
   // Material sin sombreado: la pelota se ve siempre con su color pleno.
-  const malla = new THREE.Mesh(geoPelota, new THREE.MeshBasicMaterial({ color: 0xffc04d, transparent: true }));
+  const malla = new THREE.Mesh(geoPelota, new THREE.MeshBasicMaterial({ color: COLOR_PELOTA, transparent: true }));
   malla.position.copy(salida);
   escena.add(malla);
   const brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaBrillo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   brillo.scale.setScalar(PELOTA_RADIO * 9);
+  brillo.visible = reglas.brillo;
   malla.add(brillo);
-  const sombra = crearSombra();
-  sombra.scale.setScalar(PELOTA_RADIO * 1.5);
+  // Sombra propia y bien marcada: es la mejor pista de a qué distancia está la pelota.
+  const sombra = new THREE.Mesh(geoSombra, new THREE.MeshBasicMaterial({ color: 0x08161a, transparent: true, opacity: 0.85, depthWrite: false }));
+  escena.add(sombra);
 
   // Aro de llegada: el punto del plano del jugador por donde va a cruzar la pelota.
   // (Los niveles difíciles no lo muestran.)
   let aro = null;
-  if (NIVELES[dificultad].aro) {
+  if (reglas.aro) {
     aro = new THREE.Mesh(geoAro, new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, depthTest: false }));
     aro.position.set(cruce.x, cruce.y, 0);
     aro.renderOrder = 10;   // siempre por encima, aunque la paleta lo tape
     escena.add(aro);
   }
 
-  pelota = { malla, brillo, vel, sombra, aro, espera: ESPERA_SAQUE * NIVELES[dificultad].espera, golpeada: false, botesMios: 0, fin: false, vida: VIDA_FINAL, zSalida: salida.z };
+  pelota = { malla, brillo, vel, sombra, aro, espera: reglas.espera, golpeada: false, botesMios: 0, enZona: false, avisada: false, cruce, fin: false, vida: reglas.pausa, zSalida: salida.z };
 }
 
 function quitarAro() {
@@ -1421,6 +1557,7 @@ function quitarAro() {
 function quitarPelota() {
   quitarAro();
   escena.remove(pelota.sombra);
+  pelota.sombra.material.dispose();
   escena.remove(pelota.malla);
   pelota.malla.material.dispose();
   pelota.brillo.material.dispose();
@@ -1465,7 +1602,7 @@ function tocaPala(antes, ahora) {
   if (!cruzo && Math.abs(b.y) > grosor) return false;
   // Punto donde cruza el plano de la pala (o el punto actual si aún no lo cruza).
   const punto = cruzo ? a.lerp(b, a.y / (a.y - b.y)) : b;
-  return Math.hypot(punto.x, punto.z / PALA_ALARGUE) <= PALA_RADIO * HITBOX + radioPelota;
+  return Math.hypot(punto.x, punto.z / PALA_ALARGUE) <= PALA_RADIO * reglas.hitbox + radioPelota;
 }
 
 // Ayuda al devolver: la velocidad con la que la pelota caería en la mitad contraria si se
@@ -1482,7 +1619,7 @@ function velocidadAyudada(pos, v) {
   const ideal = new THREE.Vector3();
   for (let intento = 0; intento < 20; intento++) {
     const t = largo / rapidez;
-    ideal.set(dx / t, (MESA_Y + PELOTA_RADIO - pos.y + 0.5 * GRAVEDAD * t * t) / t, dz / t);
+    ideal.set(dx / t, (MESA_Y + PELOTA_RADIO - pos.y + 0.5 * reglas.gravedad * M * t * t) / t, dz / t);
     // Se comprueba con el movimiento real (el aire la frena): si da en la red, un arco más alto.
     const p = pos.clone(), w = ideal.clone();
     let toco = '';
@@ -1494,27 +1631,49 @@ function velocidadAyudada(pos, v) {
 }
 
 // Golpe: choque de la pelota con la cara de la pala, que se está moviendo.
-// En el sistema de la pala la pelota rebota contra su cara con la elasticidad REBOTE_PALA;
+// En el sistema de la pala la pelota rebota contra su cara con la elasticidad «rebote_pala»;
 // al volver al sistema de la sala se le suma la velocidad de la pala.
-function responder(dt) {
+function responder(dt, porGesto = false) {
   const normal = new THREE.Vector3(0, 1, 0).transformDirection(raqueta.matrixWorld);
   const velPala = centroPala.clone().sub(centroPalaAntes).divideScalar(dt);
   // La pelota se mueve al ritmo del nivel: su velocidad real en pantalla es la suya por ese ritmo.
   // El choque se calcula con la real (la pala sí va a tiempo real) y luego se deshace el cambio.
-  const ritmo = NIVELES[dificultad].vel;
+  const ritmo = reglas.ritmo;
   const relativa = pelota.vel.clone().multiplyScalar(ritmo).sub(velPala);
   if (relativa.dot(normal) > 0) normal.negate();
   const impacto = -relativa.dot(normal);
-  pelota.vel.copy(relativa).addScaledVector(normal, (1 + REBOTE_PALA) * impacto).add(velPala).divideScalar(ritmo);
-  pelota.vel.clampLength(VEL_GOLPE[0], VEL_GOLPE[1]);
-  const ideal = ayudaGolpe > 0 ? velocidadAyudada(pelota.malla.position, pelota.vel) : null;
-  if (ideal) pelota.vel.lerp(ideal, ayudaGolpe);
+  pelota.vel.copy(relativa).addScaledVector(normal, (1 + reglas.rebote_pala) * impacto).add(velPala).divideScalar(ritmo);
+  // En un golpe por gesto (con «gesto_dirigido») la pelota siempre sale hacia la mesa: si por la inclinación de la paleta
+  // el rebote no la mandaba hacia adelante, se toma la fuerza del gesto y se la dirige al frente.
+  let dirigida = false;
+  if (porGesto && reglas.gesto_dirigido && pelota.vel.z > -4) {
+    dirigida = true;
+    const fuerza = limitar(impacto + velPala.length(), 9, 22);
+    pelota.vel.set(limitar(pelota.vel.x, -4, 4), 2, -fuerza);
+  }
+  pelota.vel.clampLength(reglas.golpe_vel_min, reglas.golpe_vel_max);
+  // Un golpe dirigido se ayuda del todo; los demás, lo que diga el nivel («ayuda»).
+  const ayuda = dirigida ? 1 : reglas.ayuda / 100;
+  const ideal = ayuda > 0 ? velocidadAyudada(pelota.malla.position, pelota.vel) : null;
+  if (ideal) pelota.vel.lerp(ideal, ayuda);
   pelota.golpeada = true;
   quitarAro();
-  pelota.malla.material.color.set(0xffffff);
+  pelota.malla.material.color.set(COLOR_GOLPEADA);
   pelota.brillo.material.opacity = 0.5;
+  pelota.brillo.scale.setScalar(PELOTA_RADIO * 9);
+  if (reglas.sonidos) sonar(300, 0.07, 0.3, 'square');
   vibrar(Math.round(Math.min(Math.max(30 + impacto * 6, 40), 120)));
 }
+
+// ¿La paleta está apuntada a la pelota? Vale tanto estar frente a la pelota como frente al punto
+// por donde va a cruzar el plano del jugador (que es lo que marca el aro).
+function bienApuntada(pos) {
+  const alcance = PALA_RADIO * escalaRaqueta * reglas.hitbox + PELOTA_RADIO + reglas.gesto_holgura;
+  const a = Math.hypot(centroPala.x - pos.x, centroPala.y - pos.y);
+  const b = Math.hypot(centroPala.x - pelota.cruce.x, centroPala.y - pelota.cruce.y);
+  return Math.min(a, b) <= alcance;
+}
+let empujeZ = 0;   // salto visual de la paleta hacia la pelota al golpear por gesto (unidades, negativo = hacia la mesa)
 
 const PASOS_FISICA = 4;   // la física se calcula en pasos más cortos que un cuadro, para no saltarse botes
 
@@ -1545,10 +1704,13 @@ function moverPelotas(dt) {
       if (pelota.espera <= 0) pelota.brillo.scale.setScalar(PELOTA_RADIO * 9);
     }
     for (let i = 0; i < PASOS_FISICA && !quieta; i++) {
-      const toco = avanzar(pos, pelota.vel, dt * NIVELES[dificultad].vel / PASOS_FISICA);
+      const toco = avanzar(pos, pelota.vel, dt * reglas.ritmo / PASOS_FISICA);
       if (!toco || pelota.fin) continue;
       if (!pelota.golpeada) {
-        if (toco === 'mesa' && pos.z > RED_Z && ++pelota.botesMios >= 2) terminar('Botó dos veces');
+        if (toco === 'mesa' && pos.z > RED_Z) {
+          if (reglas.sonidos) sonar(520, 0.05, 0.25, 'triangle');
+          if (++pelota.botesMios >= 2) terminar('Botó dos veces');
+        }
         if (toco === 'suelo') terminar('Se te pasó');
         if (toco === 'red') terminar('');
       } else if (toco === 'mesa') {
@@ -1559,12 +1721,37 @@ function moverPelotas(dt) {
         terminar('Fuera');
       }
     }
+    // Zona de golpe: tras el bote en la mitad del jugador, desde «zona_frente» delante de la paleta
+    // hasta «zona_fondo» detrás de su plano.
+    const enZona = !pelota.fin && !pelota.golpeada && pelota.botesMios === 1 && pos.z >= -reglas.zona_frente && pos.z <= reglas.zona_fondo;
+    if (enZona && !pelota.avisada) {
+      pelota.avisada = true;
+      if (reglas.senal_ahora) {
+        // Señal de «ahora»: la pelota cambia de color y suena.
+        pelota.malla.material.color.set(COLOR_EN_ZONA);
+        pelota.brillo.scale.setScalar(PELOTA_RADIO * 13);
+        sonar(990, 0.09, 0.2);
+      }
+    }
+    pelota.enZona = enZona;
+    if (enZona && reglas.gesto && velZ < -reglas.gesto_vel && bienApuntada(pos)) {
+      // Golpe por gesto: la paleta se lanza hasta la pelota y la golpea donde esté.
+      empujeZ = Math.min(pos.z, 0);
+      responder(dt, true);
+    }
     if (!pelota.fin && !pelota.golpeada && tocaPala(antes, pos)) responder(dt);
     if (!pelota.fin && !pelota.golpeada && pos.z > FUERA_Z) terminar('Se te pasó');
 
     // Sombra: sobre la mesa si la pelota está encima de ella; si no, en el suelo.
     const sobreMesa = pos.y >= MESA_Y && Math.abs(pos.x) <= MESA_MEDIO_ANCHO && pos.z <= MESA_Z_CERCA && pos.z >= MESA_Z_LEJOS;
-    pelota.sombra.position.set(pos.x, (sobreMesa ? MESA_Y : SUELO_Y) + 0.012, pos.z);
+    const base = sobreMesa ? MESA_Y : SUELO_Y;
+    pelota.sombra.position.set(pos.x, base + 0.012, pos.z);
+    // Cuanto más cerca de la superficie, más chica y oscura: así se lee la altura y el momento del bote.
+    const altura = limitar((pos.y - base) / 3, 0, 1);
+    // (Con «sombra» en No queda una sombra chica y tenue.)
+    const marcada = reglas.sombra ? 1 : 0.35;
+    pelota.sombra.scale.setScalar(PELOTA_RADIO * (reglas.sombra ? 2.2 + 2.2 * altura : 1.8));
+    pelota.sombra.material.opacity = (0.9 - 0.45 * altura) * marcada * (pelota.fin ? Math.max(pelota.vida / reglas.pausa, 0) : 1);
     if (pelota.aro) {
       // El aro se cierra y se hace más visible a medida que la pelota se acerca.
       const falta = limitar(pos.z / pelota.zSalida, 0, 1);
@@ -1573,7 +1760,7 @@ function moverPelotas(dt) {
     }
     if (pelota.fin) {
       pelota.vida -= dt;
-      pelota.malla.material.opacity = Math.max(pelota.vida / VIDA_FINAL, 0);
+      pelota.malla.material.opacity = Math.max(pelota.vida / reglas.pausa, 0);
       pelota.brillo.material.opacity = 0.5 * pelota.malla.material.opacity;
       if (pelota.vida <= 0) quitarPelota();
     }
@@ -1595,7 +1782,9 @@ renderer.setAnimationLoop(() => {
   // El filtro ya quitó el temblor; aquí solo se disimula el paso de 30 a 60 cuadros.
   raqueta.position.lerp(objetivo, 0.6);
   // La profundidad no se suaviza: sale directa del gesto de golpear.
-  raqueta.position.z = avancePaleta();
+  // Tras un golpe por gesto la paleta salta hasta donde estaba la pelota y vuelve enseguida.
+  empujeZ *= Math.exp(-dt / 0.12);
+  raqueta.position.z = Math.min(avancePaleta(), empujeZ);
   raqueta.quaternion.copy(qCentro).multiply(qSensor);
   if (dt > 0) moverPelotas(dt);
   renderer.render(escena, camara);
