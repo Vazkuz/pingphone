@@ -116,7 +116,7 @@
       <button class="rojo titulo" id="empezar" style="height:64px">Empezar entrenamiento</button>
       <div class="tarjeta" id="niveles" hidden style="gap:12px;padding:18px">
         <div class="fila">
-          <div class="titulo" style="font-size:24px;line-height:1.05">Elige la dificultad</div>
+          <div class="titulo" id="nivelesTitulo" style="font-size:24px;line-height:1.05">Elige la dificultad</div>
           <button class="enlace" id="nivelesCancelar">Cancelar</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -138,7 +138,7 @@
 <div id="jugando" hidden>
   <div style="display:flex;justify-content:flex-end;gap:8px">
     <button class="chico" id="jCalibrar">Calibrar</button>
-    <button class="chico relleno" id="jSalir" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffa726" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg>Salir del entrenamiento</button>
+    <button class="chico relleno" id="jSalir" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffa726" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg><span id="jSalirTexto">Salir del entrenamiento</span></button>
   </div>
   <div id="jAviso"></div>
   <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center">
@@ -183,6 +183,7 @@ const $ = (id) => document.getElementById(id);
 const AVISOS = ['', 'La cámara de la laptop está apagada.', 'La cámara no ve a nadie.', 'La cámara no ve tu muñeca.'];
 const dibujos = window.DIBUJO_PASO || [];
 let jugando = false, miId = 0, nombreEnviado = false;
+let modo = 0;   // 0 = un jugador, 1 = anfitrión con el otro jugador listo, 2 = invitado
 
 // ---------- Encontrar la sala ----------
 // Supabase Realtime solo sirve para encontrarse con la laptop; los sensores van directo por WebRTC.
@@ -382,6 +383,12 @@ function alMensaje(texto) {
       $('avisoIconoMano').style.display = problema === 1 ? 'none' : '';
       $('camara').hidden = !(problema === 1 && miId === 1);   // solo el jugador 1 maneja la laptop
     }
+    // Con dos jugadores en línea: el anfitrión (modo 1) empieza el partido; el invitado (modo 2) solo elige su dificultad.
+    modo = Number(p[5]) || 0;
+    const nivel = ['Fácil', 'Medio', 'Difícil', 'Muy difícil'][Number(p[4])] || 'Medio';
+    $('empezar').textContent = modo === 2 ? 'Dificultad: ' + nivel : modo === 1 ? 'Empezar partido' : 'Empezar entrenamiento';
+    $('nivelesTitulo').textContent = modo === 0 ? 'Elige la dificultad' : 'Elige tu dificultad';
+    $('jSalirTexto').textContent = p[6] === '1' ? 'Salir del partido' : 'Salir del entrenamiento';
     $('empezar').hidden = juego || !$('niveles').hidden;
     if (juego) $('niveles').hidden = true;
     $('jugando').hidden = !juego;
@@ -486,10 +493,16 @@ for (const boton of document.querySelectorAll('.mano')) {
 }
 $('manoSalir').onclick = () => { $('mano').hidden = true; };
 $('calibrar').onclick = preguntarMano;
-// «Empezar entrenamiento» abre los cuatro niveles; al tocar uno empieza.
+// El botón principal abre los cuatro niveles; al tocar uno empieza (o, si eres el invitado, cambia tu dificultad).
 $('empezar').onclick = () => { $('niveles').hidden = false; $('empezar').hidden = true; };
 $('nivelesCancelar').onclick = () => { $('niveles').hidden = true; $('empezar').hidden = false; };
-for (const boton of document.querySelectorAll('#niveles .nivel')) boton.onclick = () => mandar('empezar,' + boton.dataset.nivel);
+for (const boton of document.querySelectorAll('#niveles .nivel')) {
+  boton.onclick = () => {
+    mandar('empezar,' + boton.dataset.nivel);
+    // El invitado solo cambia su dificultad: no empieza nada, así que el panel se cierra aquí.
+    if (modo === 2) { $('niveles').hidden = true; $('empezar').hidden = false; }
+  };
+}
 $('jSalir').onclick = () => mandar('sala');
 $('jCalibrar').onclick = () => preguntarMano();
 $('camara').onclick = () => mandar('cam');

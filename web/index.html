@@ -52,7 +52,7 @@
   .cuerpo { display: flex; flex-wrap: wrap; gap: 48px; }
   .columna { display: flex; flex-direction: column; }
   .pantalla .rojo { align-self: flex-start; height: 58px; padding: 0 34px; background: #d8382f; color: #fff; border: 0; border-radius: 8px; font-size: 22px; cursor: pointer; }
-  .pantalla .rojo:disabled { opacity: .5; cursor: default; }
+  .pantalla .rojo:disabled { opacity: .45; cursor: default; }
   .pantalla .borde { height: 52px; padding: 0 18px; font: 500 16px Figtree, system-ui, sans-serif; color: #cfe0c3; background: transparent; border: 2px solid #40798c; border-radius: 8px; cursor: pointer; }
   .pantalla .borde:disabled { opacity: .55; cursor: default; }
   .pantalla .nivel { height: 52px; font: 600 18px Figtree, system-ui, sans-serif; color: #cfe0c3; background: transparent; border: 2px solid #cfe0c3; border-radius: 8px; cursor: pointer; }
@@ -67,7 +67,18 @@
   .jugador.dentro .ficha { border: 0; background: #d8382f; }
   .jugador .nombre { font-size: 22px; font-weight: 600; }
   .jugador .sub { font-size: 15px; color: #9ec1a3; }
-  .jugador .est { font-size: 15px; font-weight: 600; }
+  .jugador .est { font-size: 15px; font-weight: 600; text-align: right; }
+  .jugador .nombre { display: flex; align-items: center; gap: 10px; }
+  .jugador .tag { font-size: 14px; font-weight: 600; color: #1f363d; background: #9ec1a3; border-radius: 999px; padding: 3px 10px; }
+  .jugador .tag:empty, .jugador .sub:empty { display: none; }
+  .jugador.yo { outline: 2px solid #ffa726; }
+  .jugador.falta .est { color: #ffa726; }
+  #enlaceInv { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 16px; height: 52px; box-sizing: border-box; background: #182c32; border: 2px solid #40798c;
+               border-radius: 8px; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all; }
+  #copiarInv { flex: none; height: 52px; padding: 0 20px; font: 600 17px Figtree, system-ui, sans-serif; color: #1f363d; background: #cfe0c3; border: 0; border-radius: 8px; cursor: pointer; }
+  #contador .saca { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ffa726; margin-right: 8px; vertical-align: middle; }
+  #contador .quien { font: 600 19px Figtree, system-ui, sans-serif; vertical-align: middle; }
+  #contador .puntos { margin: 0 16px; vertical-align: middle; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap">
 <script src="qrcode.js"></script>
@@ -85,7 +96,7 @@
   </div>
   <div class="cuerpo" style="align-items:flex-start">
     <div class="columna" style="flex:1 1 420px;max-width:520px;gap:28px">
-      <h1 class="titular" style="margin:0;font-size:68px;line-height:1;letter-spacing:-0.02em">Crea una sala</h1>
+      <h1 class="titular" id="crearTitulo" style="margin:0;font-size:68px;line-height:1;letter-spacing:-0.02em">Crea una sala</h1>
       <div class="columna" style="gap:8px">
         <div class="etiqueta">Nombre de la sala</div>
         <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
@@ -94,7 +105,7 @@
         </div>
       </div>
       <div class="columna" style="gap:12px">
-        <label style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:18px;cursor:pointer">
+        <label id="conClaveFila" style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:18px;cursor:pointer">
           <input type="checkbox" id="conClave" style="width:22px;height:22px;accent-color:#d8382f">
           Pedir contraseña para entrar
         </label>
@@ -104,6 +115,7 @@
         </div>
       </div>
       <button class="rojo titular" id="crearSala">Crear sala</button>
+      <div id="unirAviso" style="font-size:16px;color:#ffa726"></div>
     </div>
     <div style="flex:1 1 360px;display:flex;justify-content:center">
       <svg aria-hidden="true" viewBox="0 0 420 420" style="width:100%;max-width:420px">
@@ -120,32 +132,34 @@
 </div>
 
 <!-- Pantalla 2: dentro de la sala -->
-<div class="pantalla" id="pSala" style="gap:36px;display:none">
+<div class="pantalla" id="pSala" style="gap:20px;padding-bottom:20px;display:none">
   <div class="cabeza">
     <div class="marca titular">Ping <span>Phone</span></div>
     <button class="enlace" id="cerrarSala">Cerrar sala</button>
   </div>
   <div class="cuerpo" style="gap:56px;align-items:flex-start">
-    <div class="columna" style="flex:1 1 440px;gap:28px">
+    <div class="columna" style="flex:1 1 440px;gap:18px">
       <div class="columna" style="gap:4px">
         <div class="sec" id="salaClave" style="font-size:17px;font-weight:600">Sala · sin contraseña</div>
-        <h1 class="titular" id="salaNombre" style="margin:0;font-size:92px;line-height:.95;letter-spacing:-0.02em">…</h1>
+        <h1 class="titular" id="salaNombre" style="margin:0;font-size:76px;line-height:.95;letter-spacing:-0.02em">…</h1>
       </div>
       <div class="columna" style="gap:12px">
         <h2 class="sec" id="cuenta" style="margin:0;font-size:18px;font-weight:600">Jugadores (0 de 2)</h2>
-        <div class="jugador" id="j1"><div class="ficha"></div><div style="flex:1;min-width:0"><div class="nombre"></div><div class="sub"></div></div><div class="est"></div></div>
-        <div class="jugador" id="j2"><div class="ficha"></div><div style="flex:1;min-width:0"><div class="nombre"></div><div class="sub"></div></div><div class="est"></div></div>
+        <div class="jugador" id="j1"><div class="ficha"></div><div style="flex:1;min-width:0"><div class="nombre"><span class="nom"></span><span class="tag"></span></div><div class="sub"></div></div><div class="est"></div></div>
+        <div class="jugador" id="j2"><div class="ficha"></div><div style="flex:1;min-width:0"><div class="nombre"><span class="nom"></span><span class="tag"></span></div><div class="sub"></div></div><div class="est"></div></div>
       </div>
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-        <button class="borde" id="salaCam">Activar cámara</button>
-        <div class="sec" id="salaCamEstado" style="font-size:15px">La cámara sigue tu mano para mover la paleta.</div>
+      <div class="columna" id="invitar" style="gap:8px">
+        <div class="etiqueta" style="font-size:18px">Enlace de invitación (laptop)</div>
+        <div style="display:flex;gap:10px"><div id="enlaceInv"></div><button id="copiarInv">Copiar enlace</button></div>
       </div>
       <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
-        <button class="rojo titular" id="empezar">Empezar entrenamiento</button>
-        <div class="sec" id="empezarNota" style="font-size:15px">Se puede empezar con un solo jugador.</div>
+        <button class="rojo titular" id="empezarPartido" disabled>Empezar partido</button>
+        <button class="borde" id="empezar" style="height:58px;padding:0 24px;font-size:18px;font-weight:600">Entrenar solo</button>
+        <button class="borde" id="miNivel" style="height:58px;padding:0 24px;font-size:18px;font-weight:600;display:none">Dificultad: Medio</button>
+        <div class="sec" id="empezarNota" style="font-size:15px"></div>
         <div id="niveles" style="display:none;flex-direction:column;gap:12px;padding:18px;background:#27444d;border-radius:10px;min-width:340px">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:20px">
-            <div class="titular" style="font-size:24px;line-height:1.05">Elige la dificultad</div>
+            <div class="titular" id="nivelesTitulo" style="font-size:24px;line-height:1.05">Elige la dificultad</div>
             <button class="enlace" id="nivelesCancelar">Cancelar</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -154,15 +168,14 @@
           </div>
         </div>
       </div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <button class="borde" id="salaCam">Activar cámara</button>
+        <div class="sec" id="salaCamEstado" style="font-size:15px">La cámara sigue tu mano para mover la paleta.</div>
+      </div>
     </div>
     <div class="columna" style="flex:0 1 360px;gap:16px">
-      <h2 class="titular" style="margin:0;font-size:30px;line-height:1.05">Entra con tu celular</h2>
+      <h2 class="titular" style="margin:0;font-size:30px;line-height:1.05">Escanea este QR</h2>
       <div id="qr" style="background:#cfe0c3;padding:22px;border-radius:10px;line-height:0;min-height:120px"></div>
-      <ol style="margin:0;padding-left:22px;font-size:17px;line-height:1.5">
-        <li>Conéctate al mismo WiFi que esta laptop.</li>
-        <li>Escanea el código con la cámara.</li>
-        <li>Pon tu nombre y toca «Jugar aquí».</li>
-      </ol>
       <button class="enlace" id="porIp" style="align-self:flex-start">¿No escanea? Ver la dirección</button>
       <div id="qrUrl" style="display:none;font-size:17px;overflow-wrap:anywhere"></div>
       <div id="salaRed" style="font-size:15px;color:#ffa726"></div>
@@ -183,7 +196,7 @@
   </div>
 </div>
 <button id="abrirPanel" style="display:none">Panel</button>
-<button id="salirJuego" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffa726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg>Salir del entrenamiento</button>
+<button id="salirJuego" style="display:none"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffa726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg><span id="salirTexto">Salir del entrenamiento</span></button>
 <div id="panel">
   <button id="cerrarPanel">Ocultar panel</button>
   <div style="font-size:22px;margin-bottom:6px">Sala <span id="sala">…</span></div>
@@ -440,7 +453,7 @@ const PALA_CENTRO_Z = -0.78;   // distancia del mango al centro de la pala
 const PALA_MEDIO_GROSOR = 0.05;
 const ESCALA_BASE = 0.864;      // tamaño que corresponde al 100 % del panel (era 0,6: se agrandó un 20 % dos veces)
 
-function crearRaqueta() {
+function crearRaqueta(rival = false) {
   const RADIO = PALA_RADIO, LADOS = 20;
   const mat = (color, rugosidad) => new THREE.MeshStandardMaterial({ color, roughness: rugosidad });
   const madera = mat(0xc8955a, 0.8);
@@ -449,7 +462,7 @@ function crearRaqueta() {
   // Pala: tres discos apilados (goma roja, madera, goma negra).
   const pala = new THREE.Group();
   const capas = [
-    { color: 0xd32f2f, grosor: 0.03, y: 0.035 },   // lado de la pantalla
+    { color: rival ? 0x14181a : 0xd32f2f, grosor: 0.03, y: 0.035 },   // lado de la pantalla (la del rival es negra, para no confundirla con la propia)
     { color: 0xc8955a, grosor: 0.04, y: 0 },
     { color: 0x1c1c1e, grosor: 0.03, y: -0.035 },  // espalda
   ];
@@ -457,6 +470,15 @@ function crearRaqueta() {
     const disco = new THREE.Mesh(new THREE.CylinderGeometry(RADIO, RADIO, c.grosor, LADOS), mat(c.color, 0.7));
     disco.position.y = c.y;
     pala.add(disco);
+  }
+  if (rival) {
+    // Borde claro en las dos caras: sin él la paleta negra se pierde contra el fondo.
+    for (const y of [0.052, -0.052]) {
+      const borde = new THREE.Mesh(new THREE.RingGeometry(RADIO * 0.93, RADIO * 1.02, 28).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xcfe0c3, side: THREE.DoubleSide }));
+      borde.position.y = y;
+      pala.add(borde);
+    }
   }
   pala.scale.z = PALA_ALARGUE;
   pala.position.z = PALA_CENTRO_Z;
@@ -479,6 +501,10 @@ function crearRaqueta() {
 
 const raqueta = crearRaqueta();
 escena.add(raqueta);
+// La paleta del otro jugador, al otro lado de la mesa (solo se ve durante un partido).
+const raquetaRival = crearRaqueta(true);
+raquetaRival.visible = false;
+escena.add(raquetaRival);
 let escalaRaqueta = ESCALA_BASE;   // la fija el tamaño de paleta del nivel; el hitbox crece con ella
 
 function ajustar() {
@@ -547,7 +573,7 @@ const PARAMETROS = {
   llegada_caida_max: [0, 30, 2.5, 2.5, 2.5, 2.5],    // u/s, no llega cayendo más rápido que esto
   bote_ancho: [0, 3, 2.4, 2.4, 2.4, 2.4],            // u a cada lado del centro
   bote_tras_red: [0.3, 5, 2.6, 2.6, 2.6, 2.6],       // u, distancia mínima del bote a la red
-  bote_antes_borde: [0.1, 5, 1.1, 0.9, 0.8, 0.7],    // u, distancia mínima del bote al borde del jugador
+  bote_antes_borde: [0.1, 5, 0.9, 0.9, 0.8, 0.7],    // u, distancia mínima del bote al borde del jugador
   pausa: [0.1, 5, 1, 0.9, 0.85, 0.8],                // s que tarda en desvanecerse una pelota ya decidida
   paleta_tam: [50, 400, 150, 150, 150, 150],         // %
   hitbox: [0.5, 3, 1.45, 1.38, 1.3, 1.2],            // veces el tamaño de la pala que se ve
@@ -579,9 +605,16 @@ const NIVELES = NOMBRES_NIVEL.map((nombre, i) => {
 });
 let dificultad = 1;
 let reglas = NIVELES[dificultad];    // los parámetros del nivel que se está jugando
+// Dos jugadores en línea: cada uno en su laptop, con su celular. Quien abre el enlace de invitación
+// (…/?sala=código) es el invitado; quien creó la sala es el anfitrión.
+const SALA_INVITADA = (new URLSearchParams(location.search).get('sala') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+const soyInvitado = SALA_INVITADA !== '';
+const PUNTOS_PARTIDO = 11;
+let partido = null;                  // { n, yo, rival, fin, espera } mientras se juega un partido
+let par = null;                      // la otra laptop: { de, pc, ctrl, datos, abierto, ultimo, nombre, celular, camara, nivel }
 
 // Lee un CSV: acepta coma, punto y coma o tabulador como separador, y comillas en los textos.
-function leerCsv(texto) {
+function leerCsv(texto, dentro = false) {
   texto = texto.replace(/^﻿/, '');
   const cabecera = texto.split(/\r?\n/, 1)[0];
   const cuenta = (c) => cabecera.split(c).length;
@@ -600,7 +633,9 @@ function leerCsv(texto) {
     else if (c !== '\r') celda += c;
   }
   if (celda !== '' || fila.length) { fila.push(celda); filas.push(fila); }
-  return filas;
+  // Si Excel abrió el archivo sin separar las columnas, al guardarlo mete la fila entera en una sola
+  // celda entre comillas. Esa celda se vuelve a leer como una fila normal.
+  return filas.map((f) => (f.length === 1 && f[0].includes(sep) && !dentro ? leerCsv(f[0], true)[0] : f));
 }
 
 // Pasa las filas de dificultad.csv a NIVELES. Devuelve los avisos (valores que no se pudieron usar).
@@ -914,8 +949,15 @@ crearAjuste({
   alCambiar: (f) => { sensV = f; },
 });
 // El tamaño de la paleta, su avance y la ayuda al devolver ya no son ajustes del panel: salen de dificultad.csv.
+// En un partido cada jugador usa los parámetros de paleta de su nivel, pero la pelota tiene que moverse
+// igual en las dos laptops: lo que es de la pelota se toma siempre del nivel Medio.
+const CAMPOS_PELOTA = ['ritmo', 'espera', 'pausa', 'gravedad', 'rebote_mesa', 'roce_mesa', 'roce_aire'];
 function aplicarReglas() {
   reglas = NIVELES[dificultad];
+  if (partido) {
+    reglas = { ...reglas };
+    for (const campo of CAMPOS_PELOTA) reglas[campo] = NIVELES[1][campo];
+  }
   escalaRaqueta = ESCALA_BASE * reglas.paleta_tam / 100;
   raqueta.scale.setScalar(escalaRaqueta);
   gananciaAvance = reglas.avance / 100;
@@ -937,7 +979,7 @@ function mostrarEstadoDificultad() {
 // ---------- Pantallas de sala ----------
 let enJuego = false;                 // false mientras se ve «Crear sala» o «Dentro de la sala»
 let salaAbierta = false;
-const enSala = [null, { dentro: false, nombre: '' }, { dentro: false, nombre: '' }];   // jugadores 1 y 2
+const enSala = [null, { dentro: false, nombre: '' }];   // el jugador de esta laptop (su celular)
 
 // Pantalla completa mientras la sala está abierta. El navegador solo la concede justo después de un clic
 // o una tecla en esta laptop (no sirve una orden que llega del celular): por eso se pide al pulsar
@@ -957,34 +999,62 @@ function verPantalla(cual) {         // 'crear', 'sala', 'juego' o 'calibrar' (l
   enJuego = cual === 'juego';
   $('salirJuego').style.display = enJuego ? 'inline-flex' : 'none';
   $('rotuloJuego').style.display = enJuego ? '' : 'none';
+  $('contador').style.display = cual === 'crear' || cual === 'sala' ? 'none' : '';
   if (cual !== 'sala') verNiveles(false);
   avisarEstado();
 }
 
 let relojSalaVacia = 0;
+let avisoPar = '';                   // aviso de la sala sobre el otro jugador (p. ej. «se perdió la conexión»)
+const nombreRival = () => (par && par.nombre) || 'Jugador ' + (soyInvitado ? 1 : 2);
+const parListo = () => !!(par && par.abierto && par.celular);
 function pintarJugadores() {
+  const local = { yo: true, dentro: enSala[1].dentro, nombre: enSala[1].nombre, nivel: dificultad };
+  const remoto = par && par.abierto ? { dentro: true, nombre: par.nombre, nivel: par.nivel, listo: par.celular } : { dentro: false };
+  // El anfitrión es siempre el jugador 1.
+  const filas = soyInvitado ? [remoto, local] : [local, remoto];
   let cuantos = 0;
-  for (const id of [1, 2]) {
-    const j = enSala[id], caja = $('j' + id);
-    if (j.dentro) cuantos++;
-    caja.classList.toggle('dentro', j.dentro);
-    caja.querySelector('.nombre').textContent = j.dentro && j.nombre ? j.nombre : 'Jugador ' + id;
-    caja.querySelector('.sub').textContent = j.dentro ? (j.nombre ? 'Jugador ' + id : '') : 'Esperando que escanee el código QR';
-    caja.querySelector('.est').textContent = j.dentro ? 'Conectado' : '';
-  }
+  filas.forEach((f, i) => {
+    const id = i + 1, caja = $('j' + id);
+    const presente = !!(f.dentro || (f.yo && soyInvitado));
+    if (presente) cuantos++;
+    caja.classList.toggle('dentro', presente);
+    caja.classList.toggle('yo', !!f.yo && soyInvitado);
+    caja.classList.toggle('falta', !!f.yo && !f.dentro);
+    const conNombre = presente && f.nombre;
+    caja.querySelector('.nom').textContent = conNombre ? f.nombre : (f.yo && soyInvitado ? 'Tú' : 'Jugador ' + id);
+    caja.querySelector('.tag').textContent = presente ? NOMBRES_NIVEL[f.nivel] || 'Medio' : '';
+    caja.querySelector('.sub').textContent = conNombre || (f.yo && soyInvitado) ? 'Jugador ' + id : '';
+    caja.querySelector('.est').textContent = f.yo ? (f.dentro ? 'Conectado' : (soyInvitado ? 'Falta tu celular' : ''))
+      : (f.dentro ? (f.listo ? 'Listo' : 'Sin celular') : '');
+  });
   $('cuenta').textContent = `Jugadores (${cuantos} de 2)`;
+  // Botones: el anfitrión empieza el partido o entrena solo; el invitado solo elige su dificultad.
+  $('cerrarSala').textContent = soyInvitado ? 'Salir de la sala' : 'Cerrar sala';
+  $('invitar').style.display = soyInvitado ? 'none' : '';
+  $('empezarPartido').disabled = !(parListo() && enSala[1].dentro);
+  $('miNivel').textContent = 'Dificultad: ' + NOMBRES_NIVEL[dificultad];
+  $('empezarNota').textContent = avisoPar || (soyInvitado ? ''
+    : !(par && par.abierto) ? 'Falta el Jugador 2'
+    : !par.celular ? 'Falta el celular del Jugador 2'
+    : !enSala[1].dentro ? 'Falta tu celular' : '');
+  verNiveles($('niveles').style.display === 'flex');
 }
-pintarJugadores();
 
 $('otroNombre').onclick = () => servidor('/otro');
 $('conClave').onchange = () => { $('claveCaja').style.display = $('conClave').checked ? '' : 'none'; };
 $('crearSala').onclick = () => {
   quiereCompleta = true;
   pantallaCompleta(true);
+  if (soyInvitado) { entrarComoInvitado(); return; }
   const clave = $('conClave').checked ? $('claveSala').value.trim() : '';
   servidor('/crear?clave=' + encodeURIComponent(clave));
 };
-$('cerrarSala').onclick = () => { pantallaCompleta(false); servidor('/cerrar'); };
+$('cerrarSala').onclick = () => {
+  pantallaCompleta(false);
+  if (soyInvitado) { salirInvitado(''); location.href = location.pathname; return; }
+  servidor('/cerrar');
+};
 // Si la pantalla completa se perdió sin que el usuario lo pidiera (página recargada), se recupera en el
 // siguiente clic o tecla. Si la quitó él con Esc, se respeta hasta que pulse «Empezar entrenamiento».
 let quiereCompleta = true;
@@ -995,22 +1065,169 @@ for (const gesto of ['pointerdown', 'keydown']) {
     if (salaAbierta && quiereCompleta && e.key !== 'Escape' && !enCerrar) pantallaCompleta(true);
   });
 }
-// «Empezar entrenamiento» abre los cuatro niveles; al elegir uno empieza.
+// Los cuatro niveles se usan para tres cosas: entrenar solo, empezar el partido (la dificultad de la paleta
+// del anfitrión) y, en la laptop del invitado, elegir la dificultad de su paleta.
+let nivelesPara = 'solo';
 function verNiveles(ver) {
   $('niveles').style.display = ver ? 'flex' : 'none';
-  $('empezar').style.display = $('empezarNota').style.display = ver ? 'none' : '';
+  $('empezarPartido').style.display = ver || soyInvitado ? 'none' : '';
+  $('empezar').style.display = ver || soyInvitado ? 'none' : '';
+  $('miNivel').style.display = ver || !soyInvitado ? 'none' : '';
+  $('empezarNota').style.display = ver ? 'none' : '';
 }
-function empezarEntrenamiento(nivel) {
+function abrirNiveles(para) {
+  nivelesPara = para;
+  $('nivelesTitulo').textContent = para === 'solo' ? 'Elige la dificultad' : 'Elige tu dificultad';
+  quiereCompleta = true;
+  pantallaCompleta(true);
+  verNiveles(true);
+}
+function fijarNivel(nivel) {
   dificultad = NIVELES[nivel] ? nivel : 1;
   aplicarReglas();
+  pintarJugadores();
+  avisarEstadoPar();
+}
+function empezarEntrenamiento(nivel) {
+  if (partido) return;
+  fijarNivel(nivel);
   verNiveles(false);
+  respondidas = 0;
+  $('contador').textContent = 'Respondidas: 0';
+  $('salirTexto').textContent = 'Salir del entrenamiento';
   $('rotuloJuego').textContent = 'Sala ' + $('salaNombre').textContent + ' · ' + NIVELES[dificultad].nombre;
   verPantalla('juego');
 }
-$('empezar').onclick = () => { quiereCompleta = true; pantallaCompleta(true); verNiveles(true); };
+$('empezar').onclick = () => abrirNiveles('solo');
+$('empezarPartido').onclick = () => abrirNiveles('partido');
+$('miNivel').onclick = () => abrirNiveles('nivel');
 $('nivelesCancelar').onclick = () => verNiveles(false);
-for (const boton of document.querySelectorAll('#niveles .nivel')) boton.onclick = () => empezarEntrenamiento(Number(boton.dataset.nivel));
-$('salirJuego').onclick = () => verPantalla('sala');
+for (const boton of document.querySelectorAll('#niveles .nivel')) {
+  boton.onclick = () => {
+    const nivel = Number(boton.dataset.nivel);
+    if (nivelesPara === 'partido') empezarPartido(nivel);
+    else if (nivelesPara === 'nivel') { fijarNivel(nivel); verNiveles(false); }
+    else empezarEntrenamiento(nivel);
+  };
+}
+$('copiarInv').onclick = async () => {
+  try { await navigator.clipboard.writeText($('enlaceInv').dataset.url); $('copiarInv').textContent = 'Copiado'; }
+  catch (e) { $('copiarInv').textContent = 'Cópialo a mano'; }
+  setTimeout(() => { $('copiarInv').textContent = 'Copiar enlace'; }, 1600);
+};
+
+// ---------- Partido de dos jugadores en línea ----------
+// Cada laptop dibuja la mesa desde su lado. Lo que llega de la otra se gira media vuelta alrededor del
+// centro de la mesa: así la paleta y la pelota del rival aparecen al otro lado.
+const espejoPos = (x, y, z) => new THREE.Vector3(-x, y, 2 * RED_Z - z);
+const espejoVel = (x, y, z) => new THREE.Vector3(-x, y, -z);
+const MEDIA_VUELTA = new THREE.Quaternion(0, 1, 0, 0);
+const poseRival = { pos: new THREE.Vector3(), giro: new THREE.Quaternion(), escala: 1, cuando: 0 };
+const MOTIVOS = { red: 'A la red', fuera: 'Fuera', dos: 'Dos botes', nada: 'Sin respuesta', lado: 'Botó en su propio lado', '': '' };
+
+// Saca el anfitrión los dos primeros puntos, luego el invitado otros dos, y así. Con 10 a 10, uno cada uno.
+function sacaAnfitrion(a, b) { const k = a + b; return a >= 10 && b >= 10 ? k % 2 === 0 : Math.floor(k / 2) % 2 === 0; }
+function yoSaco() {
+  const a = soyInvitado ? partido.rival : partido.yo, b = soyInvitado ? partido.yo : partido.rival;
+  return sacaAnfitrion(a, b) !== soyInvitado;
+}
+function pintarMarcador() {
+  if (!partido) return;
+  const caja = $('contador');
+  caja.textContent = '';
+  const pieza = (clase, texto) => { const e = document.createElement('span'); e.className = clase; e.textContent = texto; caja.appendChild(e); return e; };
+  const saco = yoSaco();
+  if (saco) pieza('saca', '');
+  pieza('quien', enSala[1].nombre ? enSala[1].nombre + ' (tú)' : 'Tú');
+  pieza('puntos', partido.yo + ' – ' + partido.rival);
+  if (!saco) pieza('saca', '');
+  pieza('quien', nombreRival());
+}
+function entrarAlPartido() {
+  partido = { n: 0, yo: 0, rival: 0, fin: false, espera: 2.5 };
+  aplicarReglas();
+  if (pelota) quitarPelota();
+  verNiveles(false);
+  avisoPar = '';
+  $('resultado').textContent = '';
+  $('salirTexto').textContent = 'Salir del partido';
+  $('rotuloJuego').textContent = `Sala ${$('salaNombre').textContent} · a ${PUNTOS_PARTIDO} puntos · tu paleta: ${NIVELES[dificultad].nombre}`;
+  pintarMarcador();
+  verPantalla('juego');
+}
+function empezarPartido(nivel) {
+  if (soyInvitado || partido || !parListo()) return;
+  fijarNivel(nivel);
+  enviarPar('partido,' + dificultad);
+  entrarAlPartido();
+}
+// Termina el partido en esta laptop (y avisa a la otra si hace falta) y vuelve a la sala.
+function terminarPartido(avisar, aviso = '') {
+  if (!partido) return;
+  if (avisar) enviarPar('fin');
+  partido = null;
+  raquetaRival.visible = false;
+  if (pelota) quitarPelota();
+  aplicarReglas();
+  avisoPar = aviso;
+  $('contador').textContent = 'Respondidas: 0';
+  verPantalla('sala');
+  pintarJugadores();
+}
+function salirDelJuego() {
+  if (partido) terminarPartido(true); else verPantalla('sala');
+}
+// El punto lo decide siempre la laptop hacia la que iba la pelota, y se lo cuenta a la otra.
+// gano: true = punto mío, false = punto del rival, null = se repite el saque.
+function decidirPunto(gano, motivo) {
+  enviarPar(`punto,${partido.n},${gano === null ? 2 : gano ? 1 : 0},${motivo}`);
+  aplicarPunto(gano, motivo);
+}
+function aplicarPunto(gano, motivo) {
+  partido.n++;
+  if (gano === true) partido.yo++;
+  if (gano === false) partido.rival++;
+  if (pelota && !pelota.fin) { pelota.fin = true; quitarAro(); }
+  const porque = MOTIVOS[motivo] ? ' · ' + MOTIVOS[motivo] : '';
+  let texto = gano === null ? 'Se repite el saque' : (gano ? 'Punto para ti' : 'Punto para ' + nombreRival()) + porque;
+  const mas = Math.max(partido.yo, partido.rival);
+  if (mas >= PUNTOS_PARTIDO && Math.abs(partido.yo - partido.rival) >= 2) {
+    partido.fin = true;
+    texto = partido.yo > partido.rival ? '¡Ganaste el partido!' : 'Ganó ' + nombreRival();
+    setTimeout(() => { if (partido && partido.fin) terminarPartido(false); }, 5000);
+  }
+  partido.espera = 1.6;
+  $('resultado').textContent = texto;
+  $('resultado').style.color = gano === false ? '#ffa726' : '#cfe0c3';
+  clearTimeout(avisoResultado);
+  avisoResultado = setTimeout(() => { $('resultado').textContent = ''; }, partido.fin ? 5000 : 1500);
+  pintarMarcador();
+}
+// Mensajes del partido que llegan de la otra laptop.
+function alPartido(q) {
+  const n = Number(q[1]);
+  if (!partido || n !== partido.n) return;
+  if (q[0] === 'punto') {
+    const g = q[2] === '1' ? false : q[2] === '0' ? true : null;   // quien manda dice si ganó él
+    aplicarPunto(g, Object.hasOwn(MOTIVOS, q[3]) ? q[3] : '');
+    return;
+  }
+  const v = q.slice(2, 8).map(Number);
+  if (v.length !== 6 || !v.every(Number.isFinite) || v.some((x) => Math.abs(x) > 80)) return;
+  const pos = espejoPos(v[0], v[1], v[2]), vel = espejoVel(v[3], v[4], v[5]);
+  if (q[0] === 'saque') {
+    // El saque lo calcula quien recibe; aquí solo se ve salir la pelota desde este lado.
+    if (pelota) quitarPelota();
+    crearPelota(pos, vel, pos.clone(), false);
+  }
+  if (q[0] === 'golpe') recibirPelota(pos, vel);
+}
+// Cada segundo le cuento a la otra laptop cómo estoy (y eso sirve también para saber que sigue ahí).
+function avisarEstadoPar() {
+  const camaraActiva = $('camEstado').textContent.startsWith('activa') ? 1 : 0;
+  enviarPar(`est,${enSala[1].dentro ? 1 : 0},${camaraActiva},${dificultad},${enSala[1].nombre}`);
+}
+$('salirJuego').onclick = salirDelJuego;
 // El botón de cámara de la sala es el mismo del panel: lo pulsa y copia su estado.
 $('salaCam').onclick = () => $('camBoton').click();
 setInterval(() => {
@@ -1031,7 +1248,9 @@ function avisarEstado() {
   let problema = salaAbierta && !camara.startsWith('cargando') && !camara.startsWith('pidiendo') ? avisoCamara() : AVISO_NINGUNO;
   if (problema !== problemaVisto) { problemaVisto = problema; problemaDesde = performance.now(); }
   if (problema !== AVISO_NINGUNO && performance.now() - problemaDesde < 1000) problema = AVISO_NINGUNO;
-  const texto = (camara.startsWith('activa') ? 1 : 0) + ',' + (enJuego ? 1 : 0) + ',' + problema + ',' + dificultad;
+  // Los dos últimos datos: 0 = sola, 1 = anfitrión con el otro jugador listo, 2 = invitado; y si hay partido.
+  const modo = soyInvitado ? 2 : parListo() ? 1 : 0;
+  const texto = (camara.startsWith('activa') ? 1 : 0) + ',' + (enJuego ? 1 : 0) + ',' + problema + ',' + dificultad + ',' + modo + ',' + (partido ? 1 : 0);
   if (texto === estadoEnviado) return;
   estadoEnviado = texto;
   servidor('/estado?e=' + texto);
@@ -1040,6 +1259,10 @@ setInterval(avisarEstado, 500);
 
 // Código QR con la dirección del mando web (la que abre el celular).
 function mostrarQr(url) {
+  // De paso, el enlace para invitar a la otra laptop.
+  const invitacion = location.origin + location.pathname + '?sala=' + codigoSala;
+  $('enlaceInv').dataset.url = invitacion;
+  $('enlaceInv').textContent = invitacion.replace(/^https?:\/\//, '');
   $('qrUrl').textContent = 'En el navegador del celular escribe: ' + url;
   if (typeof qrcode !== 'function') return;
   const qr = qrcode(0, 'M');
@@ -1059,7 +1282,8 @@ function alEvento(e) {
   if (p[0] === 'a') {
     // La sala se abrió o se cerró. Al recargar la página con la sala abierta se vuelve a ella.
     salaAbierta = p[1] === '1';
-    $('salaClave').textContent = p[2] === '1' ? 'Sala · con contraseña' : 'Sala · sin contraseña';
+    $('salaClave').textContent = soyInvitado ? 'Sala' : p[2] === '1' ? 'Sala · con contraseña' : 'Sala · sin contraseña';
+    if (!salaAbierta && partido) terminarPartido(false);
     if (!salaAbierta) { verPantalla('crear'); apagarCamara(); }   // fuera de la sala la cámara no se usa
     else if (!enJuego) verPantalla('sala');
     // Al abrir la sala se enciende la cámara sola (el navegador pide el permiso si hace falta).
@@ -1078,22 +1302,27 @@ function alEvento(e) {
     // Órdenes del jugador 1 desde su celular.
     if (p[1] !== '1' || !salaAbierta) return;
     if (p[2] === 'cam' && !$('camBoton').disabled) activarCamara();
-    if (p[2] === 'empezar') empezarEntrenamiento(Number(p[3]));
-    if (p[2] === 'sala') verPantalla('sala');
+    // «empezar» con su nivel: el invitado solo cambia su dificultad; el anfitrión empieza el partido si el
+    // otro jugador está listo, y si no, entrena solo.
+    if (p[2] === 'empezar' && !enJuego) {
+      if (soyInvitado) { fijarNivel(Number(p[3])); verNiveles(false); }
+      else if (parListo()) empezarPartido(Number(p[3]));
+      else empezarEntrenamiento(Number(p[3]));
+    }
+    if (p[2] === 'sala') salirDelJuego();
     return;
   }
   if (p[0] === 'c' && enSala[p[1]]) {
     enSala[p[1]].dentro = p[2] === '1';
     if (p[2] !== '1') enSala[p[1]].nombre = '';
     pintarJugadores();
-    // Si no queda nadie durante el entrenamiento, se vuelve a la sala. Se esperan unos segundos
-    // por si solo fue un corte y el celular vuelve a entrar.
+    avisarEstadoPar();
+    // Si el celular se va durante el juego, se vuelve a la sala. Se esperan unos segundos
+    // por si solo fue un corte y vuelve a entrar.
     clearTimeout(relojSalaVacia);
-    if (!enSala[1].dentro && !enSala[2].dentro) {
-      relojSalaVacia = setTimeout(() => { if (enJuego && !enSala[1].dentro && !enSala[2].dentro) verPantalla('sala'); }, 4000);
-    }
+    if (!enSala[1].dentro) relojSalaVacia = setTimeout(() => { if (enJuego && !enSala[1].dentro) salirDelJuego(); }, 4000);
   }
-  if (p[0] === 'n' && enSala[p[1]]) { enSala[p[1]].nombre = p.slice(2).join(','); pintarJugadores(); }
+  if (p[0] === 'n' && enSala[p[1]]) { enSala[p[1]].nombre = p.slice(2).join(','); pintarJugadores(); pintarMarcador(); avisarEstadoPar(); }
   if (p[0] === 'u') { mostrarQr(e.data.slice(2)); return; }
   if (p[0] === 'n') { if (p[1] === '1') $('nombreJugador').textContent = p[2] ? '(' + p[2] + ')' : ''; return; }
   if (p[0] === 'x') { if (p[1] === '1') cancelarCalibracion(); return; }
@@ -1497,7 +1726,7 @@ function avanzar(pos, vel, dt) {
 function elegirSaque() {
   const r = reglas, g = r.gravedad * M;
   let salida, vel, cruce, valido = false;
-  for (let prueba = 0; prueba < 300 && !valido; prueba++) {
+  for (let prueba = 0; prueba < 800 && !valido; prueba++) {
     salida = new THREE.Vector3(entre([-2, 2]), MESA_Y + entre([1.0, 1.8]), MESA_Z_LEJOS - 0.4);
     const zLejos = RED_Z + r.bote_tras_red, zCerca = Math.max(MESA_Z_CERCA - r.bote_antes_borde, zLejos);
     const bote = new THREE.Vector3(entre([-r.bote_ancho, r.bote_ancho]), MESA_Y + PELOTA_RADIO, entre([zLejos, zCerca]));
@@ -1519,9 +1748,36 @@ function elegirSaque() {
   return { salida, vel, cruce, valido };
 }
 
+// Adelanta el movimiento de una pelota que viene hacia aquí: por dónde cruzará el plano del jugador
+// y si llega bien (un solo bote, en esta mitad).
+function preverCruce(pos, vel) {
+  const p = pos.clone(), v = vel.clone();
+  let botes = 0, mal = false;
+  for (let i = 0; i < 2000 && p.z < 0 && !mal; i++) {
+    const toco = avanzar(p, v, 1 / 480);
+    if (toco === 'mesa') { if (p.z > RED_Z) botes++; else mal = true; }
+    if (toco === 'red' || toco === 'suelo') mal = true;
+  }
+  return { cruce: p, llega: !mal && botes === 1 && p.z >= 0 };
+}
+
+function ponerAro(cruce) {
+  const aro = new THREE.Mesh(geoAro, new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, depthTest: false }));
+  aro.position.set(cruce.x, cruce.y, 0);
+  aro.renderOrder = 10;   // siempre por encima, aunque la paleta lo tape
+  escena.add(aro);
+  return aro;
+}
+
 function lanzarPelota() {
   const { salida, vel, cruce } = elegirSaque();
+  crearPelota(salida, vel, cruce, true);
+  // En un partido el saque se le cuenta a la otra laptop, que ve salir la pelota desde su lado.
+  if (partido) enviarPar(`saque,${partido.n},${[salida.x, salida.y, salida.z, vel.x, vel.y, vel.z].map((n) => n.toFixed(3)).join(',')}`);
+}
 
+// «mia» = la pelota viene hacia este jugador (en un partido, esta laptop decide qué pasa con ella).
+function crearPelota(salida, vel, cruce, mia) {
   // Material sin sombreado: la pelota se ve siempre con su color pleno.
   const malla = new THREE.Mesh(geoPelota, new THREE.MeshBasicMaterial({ color: COLOR_PELOTA, transparent: true }));
   malla.position.copy(salida);
@@ -1536,15 +1792,39 @@ function lanzarPelota() {
 
   // Aro de llegada: el punto del plano del jugador por donde va a cruzar la pelota.
   // (Los niveles difíciles no lo muestran.)
-  let aro = null;
-  if (reglas.aro) {
-    aro = new THREE.Mesh(geoAro, new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, depthTest: false }));
-    aro.position.set(cruce.x, cruce.y, 0);
-    aro.renderOrder = 10;   // siempre por encima, aunque la paleta lo tape
-    escena.add(aro);
-  }
+  const aro = reglas.aro && mia ? ponerAro(cruce) : null;
 
-  pelota = { malla, brillo, vel, sombra, aro, espera: reglas.espera, golpeada: false, botesMios: 0, enZona: false, avisada: false, cruce, fin: false, vida: reglas.pausa, zSalida: salida.z };
+  pelota = { malla, brillo, vel, sombra, aro, espera: reglas.espera, golpeada: !mia, botesMios: 0, enZona: false, avisada: false, cruce, fin: false, vida: reglas.pausa, zSalida: Math.min(salida.z, -1), mia, saque: true };
+}
+
+// Partido: el rival devolvió la pelota y ahora viene hacia aquí.
+function recibirPelota(pos, vel) {
+  const previsto = preverCruce(pos, vel);
+  if (pelota && pelota.fin) quitarPelota();
+  if (!pelota) crearPelota(pos, vel, previsto.cruce, true);
+  quitarAro();
+  pelota.malla.position.copy(pos);
+  pelota.vel.copy(vel);
+  Object.assign(pelota, { espera: 0, golpeada: false, botesMios: 0, enZona: false, avisada: false, cruce: previsto.cruce, zSalida: Math.min(pos.z, -1), mia: true, saque: false });
+  pelota.malla.material.color.set(COLOR_PELOTA);
+  pelota.brillo.material.opacity = 1;
+  pelota.brillo.scale.setScalar(PELOTA_RADIO * 9);
+  if (reglas.aro && previsto.llega) pelota.aro = ponerAro(previsto.cruce);
+}
+
+// Partido: algo le pasó a una pelota que venía hacia aquí y que aún no devolví.
+function tocoEnPartido(toco, pos) {
+  const sinBotar = pelota.botesMios === 0;
+  if (toco === 'mesa' && pos.z > RED_Z) {
+    if (reglas.sonidos) sonar(520, 0.05, 0.25, 'triangle');
+    if (++pelota.botesMios >= 2) decidirPunto(false, 'dos');
+    return;
+  }
+  // El saque lo lanza el juego: si no llega a botar en esta mitad no es culpa de nadie y se repite.
+  if (sinBotar && pelota.saque) { decidirPunto(null, ''); return; }
+  // Sin haber botado aquí, el fallo es de quien la mandó; si ya había botado, es mío por no devolverla.
+  if (!sinBotar) decidirPunto(false, 'nada');
+  else decidirPunto(true, toco === 'mesa' ? 'lado' : toco === 'red' ? 'red' : 'fuera');
 }
 
 function quitarAro() {
@@ -1662,6 +1942,12 @@ function responder(dt, porGesto = false) {
   pelota.brillo.material.opacity = 0.5;
   pelota.brillo.scale.setScalar(PELOTA_RADIO * 9);
   if (reglas.sonidos) sonar(300, 0.07, 0.3, 'square');
+  if (partido) {
+    // Desde aquí la pelota es asunto de la otra laptop: se le manda dónde está y con qué velocidad salió.
+    pelota.mia = false;
+    const q = pelota.malla.position, w = pelota.vel;
+    enviarPar(`golpe,${partido.n},${[q.x, q.y, q.z, w.x, w.y, w.z].map((n) => n.toFixed(3)).join(',')}`);
+  }
   vibrar(Math.round(Math.min(Math.max(30 + impacto * 6, 40), 120)));
 }
 
@@ -1687,8 +1973,14 @@ function moverPelotas(dt) {
     hayCuadroAnterior = true;
   }
 
-  // Solo hay pelotas con un jugador conectado, fuera de la calibración y con la práctica empezada.
-  if (!pelota && jugadorConectado && paso === 0 && enJuego) {
+  if (partido) {
+    // Partido: tras cada punto hay una pausa y la pelota la lanza la laptop de quien recibe el saque.
+    if (!partido.fin && par && par.abierto) {
+      partido.espera -= dt;
+      if (partido.espera <= 0 && !pelota && !yoSaco() && jugadorConectado && paso === 0) lanzarPelota();
+    }
+  } else if (!pelota && jugadorConectado && paso === 0 && enJuego) {
+    // Entrenamiento: solo hay pelotas con un jugador conectado, fuera de la calibración y con la práctica empezada.
     proximaPelota -= dt;
     if (proximaPelota <= 0) lanzarPelota();
   }
@@ -1706,6 +1998,7 @@ function moverPelotas(dt) {
     for (let i = 0; i < PASOS_FISICA && !quieta; i++) {
       const toco = avanzar(pos, pelota.vel, dt * reglas.ritmo / PASOS_FISICA);
       if (!toco || pelota.fin) continue;
+      if (partido) { if (pelota.mia && !pelota.golpeada) tocoEnPartido(toco, pos); continue; }
       if (!pelota.golpeada) {
         if (toco === 'mesa' && pos.z > RED_Z) {
           if (reglas.sonidos) sonar(520, 0.05, 0.25, 'triangle');
@@ -1723,7 +2016,7 @@ function moverPelotas(dt) {
     }
     // Zona de golpe: tras el bote en la mitad del jugador, desde «zona_frente» delante de la paleta
     // hasta «zona_fondo» detrás de su plano.
-    const enZona = !pelota.fin && !pelota.golpeada && pelota.botesMios === 1 && pos.z >= -reglas.zona_frente && pos.z <= reglas.zona_fondo;
+    const enZona = !pelota.fin && !pelota.golpeada && (!partido || pelota.mia) && pelota.botesMios === 1 && pos.z >= -reglas.zona_frente && pos.z <= reglas.zona_fondo;
     if (enZona && !pelota.avisada) {
       pelota.avisada = true;
       if (reglas.senal_ahora) {
@@ -1739,8 +2032,9 @@ function moverPelotas(dt) {
       empujeZ = Math.min(pos.z, 0);
       responder(dt, true);
     }
-    if (!pelota.fin && !pelota.golpeada && tocaPala(antes, pos)) responder(dt);
-    if (!pelota.fin && !pelota.golpeada && pos.z > FUERA_Z) terminar('Se te pasó');
+    // En un partido solo se puede golpear la pelota que viene hacia aquí y después de su bote.
+    if (!pelota.fin && !pelota.golpeada && (!partido || (pelota.mia && pelota.botesMios === 1)) && tocaPala(antes, pos)) responder(dt);
+    if (!pelota.fin && !pelota.golpeada && pos.z > FUERA_Z) { if (!partido) terminar('Se te pasó'); else if (pelota.mia) tocoEnPartido('suelo', pos); }
 
     // Sombra: sobre la mesa si la pelota está encima de ella; si no, en el suelo.
     const sobreMesa = pos.y >= MESA_Y && Math.abs(pos.x) <= MESA_MEDIO_ANCHO && pos.z <= MESA_Z_CERCA && pos.z >= MESA_Z_LEJOS;
@@ -1771,6 +2065,7 @@ function moverPelotas(dt) {
 }
 
 let tiempoAnterior = performance.now();
+let ultimaPose = 0;
 
 renderer.setAnimationLoop(() => {
   const ahora = performance.now();
@@ -1786,6 +2081,18 @@ renderer.setAnimationLoop(() => {
   empujeZ *= Math.exp(-dt / 0.12);
   raqueta.position.z = Math.min(avancePaleta(), empujeZ);
   raqueta.quaternion.copy(qCentro).multiply(qSensor);
+  if (partido) {
+    // Unas 30 veces por segundo se le manda a la otra laptop dónde está esta paleta, y se dibuja la suya.
+    if (par && par.datos && par.datos.readyState === 'open' && ahora - ultimaPose > 33) {
+      ultimaPose = ahora;
+      const p = raqueta.position, q = raqueta.quaternion;
+      par.datos.send([p.x, p.y, p.z, q.x, q.y, q.z, q.w, escalaRaqueta].map((n) => n.toFixed(3)).join(','));
+    }
+    raquetaRival.visible = ahora - poseRival.cuando < 1500;
+    raquetaRival.position.lerp(poseRival.pos, 0.5);
+    raquetaRival.quaternion.slerp(poseRival.giro, 0.5);
+    raquetaRival.scale.setScalar(poseRival.escala);
+  }
   if (dt > 0) moverPelotas(dt);
   renderer.render(escena, camara);
 });
@@ -1799,7 +2106,7 @@ const SUPABASE_URL = 'https://jbvgjqcpeykzjfceqkaj.supabase.co';
 const SUPABASE_CLAVE = 'sb_publishable_sNGIn9H4G-KK3mSfQOLSNA_nyXtI0jJ';   // clave pública: está hecha para ir en la página
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const RTC = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-const MAX_JUGADORES = 2;
+const MAX_JUGADORES = 1;          // un celular por laptop; el segundo jugador entra desde otra laptop
 const TIEMPO_SIN_DATOS_MS = 3000;
 const NOMBRES = [   // capitales del mundo
   'Lima', 'Bogotá', 'Quito', 'Santiago', 'Buenos Aires', 'Montevideo', 'Asunción', 'Caracas', 'Brasilia', 'Panamá', 'San José', 'Managua', 'Tegucigalpa', 'San Salvador', 'La Habana', 'Santo Domingo', 'Kingston', 'Ottawa', 'Washington',
@@ -1812,7 +2119,7 @@ let nombreSala = '';
 let codigoSala = '';              // lo que distingue esta sala de las de otras personas; va en el QR
 let claveSala = '';               // contraseña ('' = sin contraseña)
 let abierta = false;
-let estadoLaptop = '0,0,0,1';     // «cámara activa, entrenamiento en curso, problema de la cámara, dificultad», para el celular
+let estadoLaptop = '0,0,0,1,0,0';   // «cámara activa, juego en curso, problema de la cámara, dificultad, modo, partido», para el celular
 let supa = null, canal = null;
 // celular -> { id, celular, nombre, ultimo, paso, aviso, pc, ctrl, listo }
 const jugadores = new Map();
@@ -1908,6 +2215,9 @@ function alSenal(m) {
   if (m.t === 'info') senal({ t: 'info', para: m.de, sala: nombreSala, conClave: !!claveSala });
   if (m.t === 'clave') senal({ t: 'clave', para: m.de, bien: (m.clave || '') === claveSala });
   if (m.t === 'oferta') aceptarCelular(m);
+  // Otra laptop que abrió el enlace de invitación.
+  if (m.t === 'par-info' && !soyInvitado) senal({ t: 'par-info', para: m.de, sala: nombreSala, conClave: !!claveSala, llena: !!(par && par.abierto && par.de !== m.de) });
+  if (m.t === 'par-oferta' && !soyInvitado) aceptarPar(m);
 }
 
 async function conectarCanal() {
@@ -1934,13 +2244,15 @@ function abrirSala(codigo) {
   codigoSala = codigo || Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => letras[n % letras.length]).join('');
   abierta = true;
   // Se guarda en la pestaña: al recargar la página la sala sigue siendo la misma y los celulares vuelven a entrar.
-  try { sessionStorage.setItem('pingphone.sala', JSON.stringify({ nombre: nombreSala, codigo: codigoSala, clave: claveSala })); } catch (e) { /* sin almacenamiento */ }
+  try { sessionStorage.setItem('pingphone.sala', JSON.stringify({ nombre: nombreSala, codigo: codigoSala, clave: claveSala, anfitrion: SALA_INVITADA, claveInv })); } catch (e) { /* sin almacenamiento */ }
   emitir(`a,1,${claveSala ? 1 : 0}`);
   emitir('u,' + new URL('mando.html?s=' + codigoSala, location.href).href);
   conectarCanal();
 }
 
 function cerrarSala() {
+  enviarPar('cerrada');
+  if (par) { const p = par; par = null; try { p.pc.close(); } catch (e) { /* ya estaba cerrada */ } }
   for (const j of [...jugadores.values()]) { enviar(j, 'cerrada'); quitarJugador(j); }
   if (canal && supa) supa.removeChannel(canal);
   canal = null;
@@ -1959,7 +2271,7 @@ function servidor(ruta) {
   if (accion === 'crear' && !abierta) { claveSala = dato('clave').trim().slice(0, 30); abrirSala(); }
   if (accion === 'cerrar') cerrarSala();
   if (accion === 'estado') {
-    estadoLaptop = /^[01],[01],[0-3],[0-3]$/.test(dato('e')) ? dato('e') : '0,0,0,1';
+    estadoLaptop = /^[01],[01],[0-3],[0-3],[0-2],[01]$/.test(dato('e')) ? dato('e') : '0,0,0,1,0,0';
     for (const j of jugadores.values()) enviar(j, `e,${estadoLaptop}`);
   }
   if (accion === 'vibrar') {
@@ -1983,15 +2295,225 @@ setInterval(() => {
     if (ahora - j.ultimo > (j.listo ? TIEMPO_SIN_DATOS_MS : 12000)) quitarJugador(j);
     else if (j.listo) { enviar(j, `ok,${j.id},${j.paso},${j.aviso}`); enviar(j, `e,${estadoLaptop}`); }
   }
+  // La otra laptop: se le cuenta el estado y, si calla demasiado, se da por perdida.
+  if (par) {
+    if (par.abierto) avisarEstadoPar();
+    if (ahora - par.ultimo > (par.abierto ? 6000 : 12000)) perderPar(par);
+  }
 }, 1000);
+
+// ---------- La otra laptop (dos jugadores en línea) ----------
+// El invitado abre …/?sala=código. Las dos laptops se encuentran por el canal de Supabase de la sala del
+// anfitrión y después hablan directo por WebRTC, igual que el celular con su laptop:
+//  · «pdatos» (rápido, sin reenvíos): dónde está la paleta, unas 30 veces por segundo.
+//  · «pctrl» (fiable): estado de cada jugador, saques, golpes y puntos.
+let idLaptop = '';
+try { idLaptop = sessionStorage.getItem('pingphone.laptop') || ''; } catch (e) { /* sin almacenamiento */ }
+if (!idLaptop) {
+  idLaptop = 'L' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem('pingphone.laptop', idLaptop); } catch (e) { /* sin almacenamiento */ }
+}
+let canalPar = null;              // invitado: el canal de la sala del anfitrión
+let infoAnfitrion = null;         // invitado: lo que respondió el anfitrión (nombre de la sala, si pide contraseña)
+let claveInv = '';                // invitado: la contraseña que escribió
+let invitadoDentro = false;       // invitado: ya pulsó «Entrar» (se reintenta la conexión si se cae)
+let codigoInvitado = '';          // invitado: código de su propia sala (la de su celular), si la pestaña ya tenía una
+let intentoPar = 0;
+
+function enviarPar(texto) { if (par && par.ctrl && par.ctrl.readyState === 'open') par.ctrl.send(texto); }
+const senalPar = (mensaje) => { if (canalPar) canalPar.send({ type: 'broadcast', event: 'm', payload: mensaje }); };
+
+function nuevoPar(pc, de) {
+  const p = { de, pc, ctrl: null, datos: null, abierto: false, ultimo: Date.now(), nombre: '', celular: false, camara: false, nivel: 1 };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') perderPar(p); };
+  return p;
+}
+function ponerCanalesPar(p, canalRtc) {
+  if (canalRtc.label === 'pctrl') {
+    p.ctrl = canalRtc;
+    const abrir = () => {
+      p.abierto = true;
+      p.ultimo = Date.now();
+      avisoPar = '';
+      // El invitado abre su propia sala (la de su celular) en cuanto el anfitrión lo acepta.
+      if (soyInvitado) { $('unirAviso').textContent = ''; if (!abierta) abrirSala(codigoInvitado || undefined); }
+      avisarEstadoPar();
+      pintarJugadores();
+      avisarEstado();
+    };
+    if (canalRtc.readyState === 'open') abrir(); else canalRtc.onopen = abrir;
+    canalRtc.onmessage = (e) => alPar(p, String(e.data));
+    canalRtc.onclose = () => perderPar(p);
+  } else {
+    p.datos = canalRtc;
+    canalRtc.onmessage = (e) => {
+      const v = String(e.data).split(',').map(Number);
+      if (par !== p || v.length !== 8 || !v.every(Number.isFinite)) return;
+      p.ultimo = Date.now();
+      poseRival.pos.copy(espejoPos(limitar(v[0], -40, 40), limitar(v[1], -40, 40), limitar(v[2], -40, 40)));
+      poseRival.giro.set(v[3], v[4], v[5], v[6]);
+      if (poseRival.giro.lengthSq() < 1e-6) poseRival.giro.set(0, 0, 0, 1);
+      poseRival.giro.normalize().premultiply(MEDIA_VUELTA);
+      poseRival.escala = limitar(v[7], 0.3, 4);
+      poseRival.cuando = performance.now();
+    };
+  }
+}
+function perderPar(p) {
+  if (par !== p) return;
+  par = null;
+  try { p.pc.close(); } catch (e) { /* ya estaba cerrada */ }
+  if (partido) terminarPartido(false, 'Se perdió la conexión con el otro jugador');
+  pintarJugadores();
+  avisarEstado();
+  // El invitado vuelve a intentarlo solo (por ejemplo, si el anfitrión recargó la página).
+  if (soyInvitado && invitadoDentro) setTimeout(() => { if (invitadoDentro && !par) conectarPar(); }, 2500);
+}
+
+// Lo que manda la otra laptop por su canal fiable.
+function alPar(p, texto) {
+  if (par !== p) return;
+  p.ultimo = Date.now();
+  const q = texto.split(',');
+  if (q[0] === 'est') {
+    p.celular = q[1] === '1';
+    p.camara = q[2] === '1';
+    p.nivel = NIVELES[Number(q[3])] ? Number(q[3]) : 1;
+    p.nombre = q.slice(4).join(' ').replace(/[\n\r]/g, ' ').trim().slice(0, 12);
+    pintarJugadores();
+    pintarMarcador();
+    avisarEstado();
+    return;
+  }
+  if (q[0] === 'partido' && soyInvitado && !partido) { p.nivel = NIVELES[Number(q[1])] ? Number(q[1]) : 1; entrarAlPartido(); return; }
+  if (q[0] === 'fin') { terminarPartido(false); return; }
+  if (q[0] === 'cerrada' && soyInvitado) { infoAnfitrion = null; salirInvitado('El anfitrión cerró la sala'); return; }
+  if (q[0] === 'saque' || q[0] === 'golpe' || q[0] === 'punto') alPartido(q);
+}
+
+// Anfitrión: otra laptop pide entrar con su oferta de conexión y la contraseña.
+async function aceptarPar(m) {
+  if (!abierta || typeof m.de !== 'string') return;
+  if ((m.clave || '') !== claveSala) { senal({ t: 'par-no', para: m.de, motivo: 'clave' }); return; }
+  if (par && par.abierto && par.de !== m.de) { senal({ t: 'par-no', para: m.de, motivo: 'llena' }); return; }
+  if (par) { const viejo = par; par = null; try { viejo.pc.close(); } catch (e) { /* nada */ } if (partido) terminarPartido(false); }
+  const pc = new RTCPeerConnection(RTC);
+  const p = par = nuevoPar(pc, m.de);
+  pc.ondatachannel = ({ channel }) => ponerCanalesPar(p, channel);
+  try {
+    await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await direccionesListas(pc);
+    senal({ t: 'par-respuesta', para: m.de, sdp: pc.localDescription.sdp });
+  } catch (err) {
+    perderPar(p);
+  }
+}
+
+// Invitado: abre la conexión con la laptop del anfitrión.
+async function conectarPar() {
+  const este = ++intentoPar;
+  if (par) { const viejo = par; par = null; try { viejo.pc.close(); } catch (e) { /* nada */ } }
+  const pc = new RTCPeerConnection(RTC);
+  const p = par = nuevoPar(pc, 'anfitrion');
+  ponerCanalesPar(p, pc.createDataChannel('pdatos', { ordered: false, maxRetransmits: 0 }));
+  ponerCanalesPar(p, pc.createDataChannel('pctrl'));
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await direccionesListas(pc);
+    if (este !== intentoPar) return;
+    senalPar({ t: 'par-oferta', de: idLaptop, clave: claveInv, sdp: pc.localDescription.sdp });
+  } catch (err) {
+    perderPar(p);
+  }
+}
+function alSenalPar(m) {
+  if (!m || m.para !== idLaptop) return;
+  if (m.t === 'par-info') {
+    infoAnfitrion = m;
+    if (!invitadoDentro) {
+      nombreSala = String(m.sala || '').slice(0, 30);
+      emitir('s,' + nombreSala);
+      $('claveCaja').style.display = m.conClave ? '' : 'none';
+      $('crearSala').disabled = !!m.llena;
+      $('unirAviso').textContent = m.llena ? 'La sala ya tiene dos jugadores' : '';
+    }
+  }
+  if (m.t === 'par-respuesta' && par && !par.abierto && typeof m.sdp === 'string') par.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(() => {});
+  if (m.t === 'par-no') salirInvitado(m.motivo === 'clave' ? 'Contraseña incorrecta' : 'La sala ya tiene dos jugadores');
+}
+function entrarComoInvitado() {
+  if (!infoAnfitrion || invitadoDentro) return;
+  claveInv = $('claveSala').value.trim();
+  invitadoDentro = true;
+  $('crearSala').disabled = true;
+  $('unirAviso').textContent = 'Entrando…';
+  conectarPar();
+}
+// El invitado deja de estar en la sala (la cerró el anfitrión, contraseña mala o lo pidió él).
+function salirInvitado(aviso) {
+  invitadoDentro = false;
+  intentoPar++;
+  if (par) { const p = par; par = null; try { p.pc.close(); } catch (e) { /* nada */ } }
+  if (abierta) cerrarSala();
+  $('crearSala').disabled = !infoAnfitrion;
+  $('unirAviso').textContent = aviso;
+}
+// Pantalla de entrada del invitado: la misma de «Crea una sala», con otro título y sin elegir nombre.
+async function prepararInvitado(guardada) {
+  $('crearTitulo').textContent = 'Únete a la sala';
+  $('otroNombre').style.display = 'none';
+  $('conClaveFila').style.display = 'none';
+  $('crearSala').textContent = 'Entrar';
+  $('crearSala').disabled = true;
+  emitir('s,…');
+  emitir('a,0,0');
+  if (guardada) {
+    // La pestaña se recargó estando dentro: se vuelve a entrar sola, con la misma sala para el celular.
+    nombreSala = guardada.nombre;
+    codigoInvitado = guardada.codigo;
+    claveInv = guardada.claveInv || '';
+    invitadoDentro = true;
+    emitir('s,' + nombreSala);
+    abrirSala(codigoInvitado);
+  }
+  try {
+    if (!supa) {
+      const { createClient } = await import(SUPABASE_JS);
+      supa = createClient(SUPABASE_URL, SUPABASE_CLAVE);
+    }
+    canalPar = supa.channel('pingphone-' + SALA_INVITADA, { config: { broadcast: { self: false } } });
+    canalPar.on('broadcast', { event: 'm' }, ({ payload }) => alSenalPar(payload));
+    canalPar.subscribe((estado) => {
+      if (estado !== 'SUBSCRIBED') return;
+      senalPar({ t: 'par-info', de: idLaptop });
+      if (invitadoDentro && !par) conectarPar();
+    });
+    // Mientras no se esté dentro, se pregunta por la sala cada dos segundos (el anfitrión puede tardar en abrirla).
+    const desde = Date.now();
+    setInterval(() => {
+      if (invitadoDentro || infoAnfitrion) return;
+      senalPar({ t: 'par-info', de: idLaptop });
+      if (Date.now() - desde > 6000 && !$('unirAviso').textContent) $('unirAviso').textContent = 'No se encuentra la sala. Puede que ya esté cerrada.';
+    }, 2000);
+  } catch (err) {
+    $('unirAviso').textContent = 'No se pudo conectar con el servicio de salas: ' + err.message;
+  }
+}
 
 // Arranque: si esta pestaña ya tenía una sala abierta (se recargó la página), se reabre la misma.
 {
   let guardada = null;
   try { guardada = JSON.parse(sessionStorage.getItem('pingphone.sala') || 'null'); } catch (e) { /* nada */ }
-  nombreSala = guardada ? guardada.nombre : nombreAlAzar();
-  emitir('s,' + nombreSala);
-  if (guardada) { claveSala = guardada.clave || ''; abrirSala(guardada.codigo); } else emitir('a,0,0');
+  if (guardada && (guardada.anfitrion || '') !== SALA_INVITADA) guardada = null;   // era de otra sala o de otro papel
+  if (soyInvitado) {
+    prepararInvitado(guardada);
+  } else {
+    nombreSala = guardada ? guardada.nombre : nombreAlAzar();
+    emitir('s,' + nombreSala);
+    if (guardada) { claveSala = guardada.clave || ''; abrirSala(guardada.codigo); } else emitir('a,0,0');
+  }
+  pintarJugadores();
 }
 </script>
 </body>
